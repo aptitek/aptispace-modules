@@ -4,7 +4,9 @@ icon: "🌊"
 bibliography: bibliography.bib
 categories:
   - Big Data
-  - Data & IA
+  - Streaming
+  - Temps Réel
+  - Systèmes Distribués
 description: "Unifier flux et lots au-delà de l'architecture Lambda, maîtriser les fenêtres temporelles avec Watermarks face aux retards réseau et garantir le Exactly-Once par barrières de Chandy-Lamport."
 ---
 

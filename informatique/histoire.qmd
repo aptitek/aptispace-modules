@@ -3,7 +3,9 @@ title: "Histoire de l'Informatique"
 icon: "⏳"
 categories:
   - Informatique
-  - Fondations
+  - Architecture
+  - Matériel
+  - Culture Numérique
 description: "Retracer l'évolution des machines à calculer, de l'architecture de Von Neumann aux processeurs modernes."
 ---
 

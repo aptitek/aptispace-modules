@@ -3,6 +3,8 @@ title: "Aide-Mémoire Docker"
 icon: "⚡"
 categories:
   - Docker
+  - Conteneurisation
+  - "Bash & CLI"
   - Aide-Mémoire
 description: "Synthèse complète et guide de référence rapide des commandes indispensables de la CLI Docker."
 ---

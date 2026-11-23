@@ -3,7 +3,9 @@ title: "Manipulation de DataFrames"
 icon: "📈"
 categories:
   - Data Science
-  - Data & IA
+  - DataFrames
+  - Python
+  - Analytique
 description: "Manipuler, filtrer, grouper et analyser des jeux de données structurés en tables 2D interactives."
 ---
 

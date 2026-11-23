@@ -3,7 +3,9 @@ title: "Stockage et Volumes Persistants"
 icon: "💾"
 categories:
   - Docker
-  - Système & Réseau
+  - Stockage
+  - Persistance
+  - Conteneurisation
 description: "Gérer la persistance des données avec les volumes Docker gérés et les montages liés (bind mounts)."
 ---
 

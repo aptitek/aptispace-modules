@@ -4,6 +4,8 @@ icon: "📚"
 categories:
   - Recherche
   - Méthodologie
+  - Aide-Mémoire
+  - Ressources
 description: "Portails officiels (CORE, DBLP, arXiv, Zotero), dépôts de styles CSL et fiches mémo de méthodologie scientifique."
 ---
 

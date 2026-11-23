@@ -4,7 +4,9 @@ subtitle: "Automatiser les vérifications et le déploiement de vos projets"
 icon: "🚀"
 categories:
   - DevOps
-  - Système & Réseau
+  - CI/CD
+  - Automatisation
+  - "Pipelines & ETL"
 description: "Automatiser les tests, la compilation et la livraison de code grâce aux pipelines de CI/CD modernes."
 ---
 

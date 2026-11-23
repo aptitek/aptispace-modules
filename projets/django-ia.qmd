@@ -3,11 +3,10 @@ title: "Plateforme Web Django & Intelligence Artificielle"
 icon: "🤖"
 description: "Conception libre, intégration d'un moteur IA (LLM, Vision, Génératif ou Prédictif) et déploiement cloud d'une plateforme Django."
 categories:
-  - Projets
+  - Projet
   - Django
-  - Intelligence Artificielle
+  - "LLM & IA"
   - Docker
-  - DevOps
 ---
 
 # 🤖 Projet Libre Django : Application Web & IA Déployée

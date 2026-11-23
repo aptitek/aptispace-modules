@@ -4,7 +4,9 @@ icon: "🌐"
 bibliography: bibliography.bib
 categories:
   - Big Data
-  - Data & IA
+  - Systèmes Distribués
+  - Réseau
+  - Théorème CAP
 description: "Distinguer goulots matériels et surcoûts système, démystifier le théorème CAP formel et piloter le spectre de cohérence par la sensibilité au délai O(d) vs O(1)."
 ---
 

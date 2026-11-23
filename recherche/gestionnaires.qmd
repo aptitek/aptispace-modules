@@ -4,6 +4,8 @@ icon: "🗂️"
 categories:
   - Recherche
   - Méthodologie
+  - "Zotero & BibTeX"
+  - Automatisation
 description: "Automatiser sa veille et ses références avec Zotero, JabRef et Mendeley dans un flux de travail moderne (Quarto, Word, LaTeX)."
 ---
 

@@ -2,8 +2,10 @@
 title: "Ingénierie de Prompts"
 icon: "✍️"
 categories:
-  - LLM & IA
-  - Deep Learning
+  - "LLM & IA"
+  - Prompting
+  - Agents IA
+  - Méthodologie
 description: "Maîtriser les techniques de prompting (few-shot, chain-of-thought, system prompts) pour guider les réponses du modèle."
 ---
 

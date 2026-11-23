@@ -3,7 +3,9 @@ title: "Descente de Gradient & Optimiseurs"
 icon: "📉"
 categories:
   - Machine Learning
-  - Data & IA
+  - Optimisation
+  - Mathématiques
+  - Deep Learning
 description: "Explorer les algorithmes d'optimisation (SGD, Adam) pour trouver le minimum de la fonction de coût."
 ---
 

@@ -2,8 +2,10 @@
 title: "Sécurité des LLM & Injections"
 icon: "🛡️"
 categories:
-  - LLM & IA
-  - Deep Learning
+  - "LLM & IA"
+  - Sécurité
+  - Prompt Injection
+  - Agents IA
 description: "Identifier les vulnérabilités majeures (prompt injection, jailbreak) et appliquer des gardes-fous efficaces."
 ---
 

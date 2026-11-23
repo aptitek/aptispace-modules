@@ -2,8 +2,10 @@
 title: "Autocomplétion & Génération de Code"
 icon: "✨"
 categories:
-  - LLM & IA
+  - "LLM & IA"
+  - Génération de Code
   - Deep Learning
+  - Tokenisation
 description: "Comprendre les mécanismes de génération de jetons et d'autocomplétion contextuelle par les modèles de langage."
 ---
 

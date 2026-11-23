@@ -4,7 +4,9 @@ icon: "🏛️"
 bibliography: bibliography.bib
 categories:
   - Big Data
-  - Data & IA
+  - Data Lakehouse
+  - Stockage
+  - Transactions ACID
 description: "Unifier Data Lake et Data Warehouse sur stockage objet grâce aux couches de métadonnées (Iceberg, Delta Lake, Hudi), aux transactions MVCC/OCC et à l'arbitrage CoW vs MoR."
 ---
 

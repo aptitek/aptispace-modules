@@ -4,6 +4,8 @@ icon: "📖"
 categories:
   - Recherche
   - Méthodologie
+  - Lecture Critique
+  - Accès Ouvert
 description: "Identifier les publications avec le DOI, débloquer les PDFs légalement et maîtriser la méthode des 3 passes pour une lecture efficace et reproductible."
 ---
 

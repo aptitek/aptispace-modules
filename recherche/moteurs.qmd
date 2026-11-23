@@ -4,6 +4,8 @@ icon: "🧭"
 categories:
   - Recherche
   - Méthodologie
+  - Sources Académiques
+  - Veille Scientifique
 description: "Comprendre l'écosystème de recherche en informatique : Google Scholar, arXiv, DBLP, le pipeline de découverte et l'évaluation des conférences majeures."
 ---
 

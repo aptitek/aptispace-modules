@@ -3,7 +3,9 @@ title: "Autoencodeurs & VAE"
 icon: "🌌"
 bibliography: bibliography.bib
 categories:
-  - LLM & IA
+  - "LLM & IA"
+  - Modèles Génératifs
+  - Espace Latent
   - Deep Learning
 description: "Explorer les espaces latents, la compression d'information et les modèles génératifs variationnels."
 ---

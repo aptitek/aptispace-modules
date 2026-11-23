@@ -2,8 +2,10 @@
 title: "Patrons de Conception & Anti-Patterns"
 icon: "🏗️"
 categories:
-  - Programmation Orientée Objet
-  - Développement
+  - POO
+  - Design Patterns
+  - Architecture Logicielle
+  - Qualité de Code
 description: "Reconnaître les pièges d'architecture courants et appliquer les design patterns éprouvés (Factory, Strategy, Singleton, Observer)."
 ---
 

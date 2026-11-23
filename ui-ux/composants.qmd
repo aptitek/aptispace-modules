@@ -5,6 +5,8 @@ icon: "⚛️"
 categories:
   - UI/UX Design
   - Design System
+  - Design Atomique
+  - Architecture Logicielle
 description: "Construire des interfaces modulaires en assemblant atomes, molécules et organismes."
 ---
 

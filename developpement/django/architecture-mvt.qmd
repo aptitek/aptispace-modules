@@ -3,8 +3,9 @@ title: "Django & l'Architecture MVT"
 icon: "🐍"
 categories:
   - Django
-  - Développement
+  - Python
   - Web
+  - Architecture Logicielle
 description: "Comprendre le framework web Django et son architecture Model-View-Template (MVT) : cycle de requête HTTP, séparation des responsabilités et simulation interactive."
 ---
 

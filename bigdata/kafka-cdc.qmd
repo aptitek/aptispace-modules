@@ -4,7 +4,9 @@ icon: "📡"
 bibliography: bibliography.bib
 categories:
   - Big Data
-  - Data & IA
+  - Streaming
+  - "Kafka & CDC"
+  - Systèmes Distribués
 description: "Découpler producteurs et consommateurs à l'échelle avec le journal distribué Apache Kafka, capturer les mutations OLTP sans charge via le CDC (WAL) et verrouiller les schémas Avro/Protobuf."
 ---
 

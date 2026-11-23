@@ -4,7 +4,9 @@ icon: "⚡"
 bibliography: bibliography.bib
 categories:
   - Big Data
-  - Data & IA
+  - Apache Spark
+  - Calcul Distribué
+  - Python
 description: "Comprendre les RDD immuables, la tolérance aux pannes par lignée de données, l'arbitrage Caching vs Checkpointing, le Shuffle et les anti-patterns PySpark."
 ---
 

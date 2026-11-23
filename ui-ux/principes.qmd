@@ -3,7 +3,9 @@ title: "Principes Fondamentaux de l'UX"
 icon: "💡"
 categories:
   - UI/UX Design
-  - Design System
+  - Ergonomie
+  - Accessibilité
+  - Fondations
 description: "Appliquer les lois d'affordance, de charge cognitive et de retour d'information dans l'expérience utilisateur."
 ---
 

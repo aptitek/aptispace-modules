@@ -2,8 +2,10 @@
 title: "Synthèse & Fiche Récapitulative"
 icon: "📋"
 categories:
-  - Programmation Orientée Objet
+  - POO
   - Développement
+  - Aide-Mémoire
+  - Ressources
 description: "Guide de référence rapide pour identifier la nature des entités et consulter les ressources complémentaires du cours."
 ---
 

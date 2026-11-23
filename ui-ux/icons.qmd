@@ -4,6 +4,8 @@ icon: "🔣"
 categories:
   - UI/UX Design
   - Design System
+  - Iconographie
+  - Ergonomie
 description: "Utiliser des symboles visuels universels pour renforcer la lisibilité, la navigation et l'ergonomie."
 ---
 

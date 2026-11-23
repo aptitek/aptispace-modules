@@ -3,6 +3,8 @@ title: "Bases et Représentation de la Donnée"
 icon: "🗄️"
 categories:
   - Informatique
+  - "Binaire & Encodage"
+  - Stockage
   - Fondations
 description: "Découvrir comment les nombres, textes et fichiers sont codés en binaire et représentés en mémoire."
 ---

@@ -3,9 +3,9 @@ title: "Plateforme de Jeu de Cartes (Django & Infra)"
 icon: "🃏"
 description: "Conception, modélisation ORM, développement UI/UX et conteneurisation Docker d'un jeu de cartes web complet."
 categories:
-  - Projets
+  - Projet
   - Django
-  - UI/UX
+  - UI/UX Design
   - Docker
 ---
 

@@ -3,7 +3,9 @@ title: "Mots de Passe, Authentification & Vie Privée"
 icon: "🔐"
 categories:
   - Informatique
-  - Fondations
+  - Sécurité
+  - "Cryptographie & Auth"
+  - Vie Privée
 description: "Concevoir des phrases de passe robustes, utiliser un coffre-fort (Bitwarden) avec double authentification OTP, vérifier les fuites (Have I Been Pwned) et protéger ses données par alias."
 ---
 

@@ -3,7 +3,9 @@ title: "Orchestration avec Docker Compose"
 icon: "🐙"
 categories:
   - Docker
-  - Système & Réseau
+  - Docker Compose
+  - Orchestration
+  - DevOps
 description: "Définir et exécuter des applications multi-conteneurs complexes grâce au fichier déclaratif docker-compose.yml."
 ---
 

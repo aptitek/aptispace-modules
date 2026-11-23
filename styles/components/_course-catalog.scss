@@ -1,7 +1,112 @@
 // =============================================================================
-// COURSE CATALOG LISTING STYLES (Reusing Panorama Datatable & Tokens)
+// COURSE CATALOG LISTING STYLES (Tabs, Search, Tag Badges & Folder Grouping)
 // =============================================================================
 
+@mixin catalog-tone-pill($color-var, $rgb-var) {
+  color: var(#{$color-var});
+  background: rgba(var(#{$rgb-var}), 0.12);
+  border-color: rgba(var(#{$rgb-var}), 0.26);
+
+  &:hover {
+    background: rgba(var(#{$rgb-var}), 0.2);
+    border-color: rgba(var(#{$rgb-var}), 0.48);
+  }
+
+  &.is-active {
+    color: var(--sol-base3);
+    background: var(#{$color-var});
+    border-color: var(#{$color-var});
+    box-shadow: 0 2px 6px rgba(var(#{$rgb-var}), 0.28);
+  }
+}
+
+// ── 1. Balanced Multi-Domain Catalog Tabs ────────────────────────────────────
+.card-window .catalog-tabs.panel-tabset {
+  .nav-tabs {
+    flex-wrap: wrap !important;
+    overflow: visible !important;
+    min-height: auto !important;
+    padding: 0.55rem 0.9rem !important;
+    gap: 0.35rem !important;
+    -webkit-mask-image: none !important;
+    mask-image: none !important;
+    background-color: var(--card-header-bg) !important;
+    border-bottom: 1px solid var(--card-header-border) !important;
+
+    .nav-item {
+      margin-bottom: 0 !important;
+    }
+
+    .nav-link {
+      height: auto !important;
+      margin-bottom: 0 !important;
+      padding: 0.38rem 0.72rem !important;
+      border-radius: 6px !important;
+      border: 1px solid rgba(var(--sol-base01-rgb), 0.14) !important;
+      background-color: rgba(var(--sol-base3-rgb), 0.55) !important;
+      color: var(--sol-base01) !important;
+      font-size: 0.78rem !important;
+      font-weight: 600 !important;
+      gap: 0.38rem !important;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, opacity 0.15s ease !important;
+
+      &:hover {
+        background-color: var(--card-bg) !important;
+        border-color: rgba(var(--sol-cyan-rgb), 0.4) !important;
+        color: var(--sol-base02) !important;
+      }
+
+      &.active,
+      &:active {
+        background-color: var(--card-bg) !important;
+        border-color: var(--accent-primary) !important;
+        color: var(--accent-primary) !important;
+        font-weight: 700 !important;
+        box-shadow: 0 2px 6px rgba(var(--sol-blue-rgb), 0.12) !important;
+
+        .catalog-tab-count {
+          background: rgba(var(--sol-blue-rgb), 0.15);
+          color: var(--accent-primary);
+        }
+      }
+
+      &.has-zero-matches {
+        opacity: 0.48;
+      }
+    }
+  }
+
+  .tab-pane {
+    padding: 1rem 1.1rem !important;
+    border-bottom: none !important;
+    font-style: normal !important;
+    font-size: 0.875rem !important;
+    color: var(--sol-base00) !important;
+  }
+}
+
+.catalog-tab-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.35rem;
+  height: 1.15rem;
+  padding: 0 0.35rem;
+  border-radius: 999px;
+  font-family: var(--font-code);
+  font-size: 0.68rem;
+  font-weight: 700;
+  background: rgba(var(--sol-base01-rgb), 0.1);
+  color: var(--sol-base01);
+  line-height: 1;
+
+  &.is-filtered {
+    background: rgba(var(--sol-cyan-rgb), 0.18);
+    color: var(--sol-cyan);
+  }
+}
+
+// ── 2. Course Catalog Table, Toolbar, Tags & Folder Groups ───────────────────
 .card-window,
 .panel-tabset,
 .tab-pane,
@@ -12,125 +117,377 @@
   *,
   *::before,
   *::after,
-  table, th, td, tr, a, span, p, div, li {
+  table,
+  th,
+  td,
+  tr,
+  a,
+  span,
+  p,
+  div,
+  li,
+  button {
     font-style: normal !important;
   }
 
-  // Ensure table text is clean and never italic
+  // Toolbar layout
+  .catalog-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.55rem;
+    flex-wrap: wrap;
+    margin-bottom: 0.85rem;
+  }
+
+  .catalog-search-wrap {
+    position: relative;
+    flex: 1 1 260px;
+    min-width: 220px;
+    max-width: 420px;
+
+    .apt-dt-search-input {
+      padding-right: 2rem;
+    }
+  }
+
+  .catalog-search-clear {
+    position: absolute;
+    right: 0.45rem;
+    top: 50%;
+    transform: translateY(-50%);
+    border: none;
+    background: transparent;
+    color: var(--sol-base1);
+    padding: 0.15rem 0.25rem;
+    font-size: 0.72rem;
+    line-height: 1;
+    cursor: pointer;
+    border-radius: 4px;
+    transition: color 0.15s ease, background-color 0.15s ease;
+
+    &:hover {
+      color: var(--accent-danger);
+      background-color: rgba(var(--sol-red-rgb), 0.1);
+    }
+  }
+
+  .catalog-toolbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    flex-wrap: wrap;
+  }
+
+  .catalog-tag-select {
+    max-width: 210px;
+  }
+
+  .catalog-action-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.35rem 0.65rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    border: 1px solid rgba(var(--sol-base01-rgb), 0.2);
+    border-radius: 6px;
+    background: var(--sol-base3);
+    color: var(--sol-base00);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+
+    i.bi {
+      font-size: 0.82rem;
+      color: var(--sol-base01);
+    }
+
+    &:hover {
+      border-color: var(--sol-cyan);
+      color: var(--sol-cyan);
+
+      i.bi {
+        color: var(--sol-cyan);
+      }
+    }
+
+    &.is-active {
+      background: rgba(var(--sol-cyan-rgb), 0.12);
+      border-color: rgba(var(--sol-cyan-rgb), 0.38);
+      color: var(--sol-cyan);
+
+      i.bi {
+        color: var(--sol-cyan);
+      }
+    }
+  }
+
+  // Active tag filter chip in toolbar
+  .catalog-active-tag-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.3rem 0.6rem;
+    border-radius: 999px;
+    border: 1px solid rgba(var(--sol-cyan-rgb), 0.35);
+    background: rgba(var(--sol-cyan-rgb), 0.14);
+    color: var(--sol-cyan);
+    font-size: 0.76rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+
+    &[data-tag-tone="red"]     { @include catalog-tone-pill("--sol-red", "--sol-red-rgb"); }
+    &[data-tag-tone="cyan"]    { @include catalog-tone-pill("--sol-cyan", "--sol-cyan-rgb"); }
+    &[data-tag-tone="orange"]  { @include catalog-tone-pill("--sol-orange", "--sol-orange-rgb"); }
+    &[data-tag-tone="violet"]  { @include catalog-tone-pill("--sol-violet", "--sol-violet-rgb"); }
+    &[data-tag-tone="green"]   { @include catalog-tone-pill("--sol-green", "--sol-green-rgb"); }
+    &[data-tag-tone="magenta"] { @include catalog-tone-pill("--sol-magenta", "--sol-magenta-rgb"); }
+    &[data-tag-tone="blue"]    { @include catalog-tone-pill("--sol-blue", "--sol-blue-rgb"); }
+    &[data-tag-tone="yellow"]  { @include catalog-tone-pill("--sol-yellow", "--sol-yellow-rgb"); }
+  }
+
+  // Table layout & columns
   table.quarto-listing-table,
   .apt-dt-table {
     font-style: normal !important;
 
-    th, td, a, span, p, div {
-      font-style: normal !important;
-    }
-
     th.listing-icon,
-    td.listing-icon {
-      width: 45px;
+    td:first-child {
+      width: 46px;
       text-align: center;
-      font-size: 1.25rem;
+      font-size: 1.2rem;
       padding-left: 0.5rem;
       padding-right: 0.5rem;
       vertical-align: middle;
     }
+
+    td.catalog-td-title {
+      min-width: 210px;
+      max-width: 310px;
+
+      a.listing-title {
+        font-weight: 650;
+        color: var(--sol-blue);
+        line-height: 1.3;
+        display: inline-block;
+
+        &:hover {
+          color: var(--sol-orange);
+        }
+      }
+    }
   }
 
-  // Category Badges & Pills (Using Panorama badge style tokens)
-  .category,
-  .listing-category,
-  .listing-categories,
-  .listing-categories span {
-    font-size: 0.72rem;
-    font-weight: 700;
-    padding: 0.2em 0.6em;
-    border-radius: 5px;
-    letter-spacing: 0.02em;
+  .catalog-th-sort-btn {
     display: inline-flex;
     align-items: center;
-    transition: all 0.15s ease;
-    color: var(--sol-cyan);
-    background: rgba(var(--sol-cyan-rgb), 0.12);
-    border: 1px solid rgba(var(--sol-cyan-rgb), 0.25);
-    white-space: nowrap;
-    font-style: normal !important;
+    gap: 0.35rem;
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-transform: inherit;
+    letter-spacing: inherit;
+    cursor: pointer;
 
-    // Standard Category Color Mappings (Consuming Solarized Tokens)
-    &[data-category="Docker"],
-    &[data-category="Linux"],
-    &[data-category="Système & Réseau"] {
+    &:hover {
       color: var(--sol-cyan);
-      background: rgba(var(--sol-cyan-rgb), 0.12);
-      border-color: rgba(var(--sol-cyan-rgb), 0.25);
     }
 
-    &[data-category="LLM & IA"],
-    &[data-category="Deep Learning"] {
-      color: var(--sol-magenta);
-      background: rgba(var(--sol-magenta-rgb), 0.12);
-      border-color: rgba(var(--sol-magenta-rgb), 0.25);
-    }
+    .catalog-sort-indicator {
+      font-size: 0.78rem;
+      opacity: 0.55;
 
-    &[data-category="Machine Learning"],
-    &[data-category="Programmation Orientée Objet"],
-    &[data-category="POO"] {
-      color: var(--sol-violet);
-      background: rgba(var(--sol-violet-rgb), 0.12);
-      border-color: rgba(var(--sol-violet-rgb), 0.25);
-    }
-
-    &[data-category="Data Science"],
-    &[data-category="Statistiques"],
-    &[data-category="Data & IA"] {
-      color: var(--sol-green);
-      background: rgba(var(--sol-green-rgb), 0.12);
-      border-color: rgba(var(--sol-green-rgb), 0.25);
-    }
-
-    &[data-category="Big Data"] {
-      color: var(--sol-orange);
-      background: rgba(var(--sol-orange-rgb), 0.12);
-      border-color: rgba(var(--sol-orange-rgb), 0.25);
-    }
-
-    &[data-category="DevOps"],
-    &[data-category="Infra"],
-    &[data-category="Architecture"] {
-      color: var(--sol-orange);
-      background: rgba(var(--sol-orange-rgb), 0.12);
-      border-color: rgba(var(--sol-orange-rgb), 0.25);
-    }
-
-    &[data-category="UI/UX Design"],
-    &[data-category="Développement"],
-    &[data-category="Design System"] {
-      color: var(--sol-blue);
-      background: rgba(var(--sol-blue-rgb), 0.12);
-      border-color: rgba(var(--sol-blue-rgb), 0.25);
-    }
-
-    &[data-category="Projets"],
-    &[data-category="Vibe Coding"] {
-      color: var(--sol-yellow);
-      background: rgba(var(--sol-yellow-rgb), 0.12);
-      border-color: rgba(var(--sol-yellow-rgb), 0.25);
-    }
-
-    &[data-category="Informatique"],
-    &[data-category="Fondations"] {
-      color: var(--sol-red);
-      background: rgba(var(--sol-red-rgb), 0.12);
-      border-color: rgba(var(--sol-red-rgb), 0.25);
+      &.is-sorted {
+        opacity: 1;
+        color: var(--sol-cyan);
+      }
     }
   }
 
-  // Empty state message without italic
+  // Subtle folder subtitle shown in Flat View, hidden in Grouped View
+  .catalog-row-folder {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    margin-top: 0.2rem;
+    font-size: 0.72rem;
+    color: var(--sol-base1);
+
+    i.bi {
+      font-size: 0.72rem;
+      color: var(--sol-base01);
+    }
+  }
+
+  .apt-course-catalog[data-view-mode="grouped"] .catalog-row-folder {
+    display: none;
+  }
+
+  .catalog-folder-code {
+    font-family: var(--font-code);
+    font-size: 0.68rem;
+    padding: 0.08rem 0.38rem;
+    border-radius: 4px;
+    background: rgba(var(--sol-base01-rgb), 0.09);
+    color: var(--sol-base01);
+  }
+
+  // Collapsible Folder Group Header Row
+  tr.catalog-group-row {
+    cursor: pointer;
+    user-select: none;
+
+    > td {
+      padding: 0.48rem 0.85rem !important;
+      background: rgba(var(--sol-base2-rgb), 0.78);
+      border-top: 1px solid rgba(var(--sol-base01-rgb), 0.14);
+      border-bottom: 1px solid rgba(var(--sol-base01-rgb), 0.12);
+      text-align: left !important;
+      font-size: 0.84rem !important;
+      transition: background-color 0.15s ease;
+    }
+
+    &:hover > td {
+      background: rgba(var(--sol-cyan-rgb), 0.09);
+    }
+
+    &.is-collapsed .catalog-group-chevron {
+      transform: rotate(-90deg);
+    }
+  }
+
+  .catalog-group-header {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    width: 100%;
+  }
+
+  .catalog-group-chevron {
+    font-size: 0.75rem;
+    color: var(--sol-base01);
+    transition: transform 0.18s ease;
+  }
+
+  .catalog-group-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.45rem;
+    height: 1.45rem;
+    border-radius: 5px;
+    background: rgba(var(--sol-blue-rgb), 0.12);
+    color: var(--sol-blue);
+    font-size: 0.82rem;
+  }
+
+  .catalog-group-title {
+    font-weight: 700;
+    color: var(--sol-base02);
+    letter-spacing: 0.01em;
+  }
+
+  .catalog-group-count {
+    margin-left: auto;
+    font-family: var(--font-code);
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 0.14rem 0.5rem;
+    border-radius: 999px;
+    background: rgba(var(--sol-base01-rgb), 0.1);
+    color: var(--sol-base01);
+  }
+
+  // Slight visual indent on icon cell inside folder groups
+  tr.catalog-grouped-item td:first-child {
+    padding-left: 1rem;
+  }
+
+  // Tag Badges & Interactive Tag Buttons
+  .catalog-tag-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+    align-items: center;
+  }
+
+  .category,
+  .listing-category,
+  .catalog-tag-btn {
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 0.18em 0.58em;
+    border-radius: 5px;
+    letter-spacing: 0.015em;
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid rgba(var(--sol-cyan-rgb), 0.26);
+    color: var(--sol-cyan);
+    background: rgba(var(--sol-cyan-rgb), 0.12);
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+
+    &[data-tag-tone="red"]     { @include catalog-tone-pill("--sol-red", "--sol-red-rgb"); }
+    &[data-tag-tone="cyan"]    { @include catalog-tone-pill("--sol-cyan", "--sol-cyan-rgb"); }
+    &[data-tag-tone="orange"]  { @include catalog-tone-pill("--sol-orange", "--sol-orange-rgb"); }
+    &[data-tag-tone="violet"]  { @include catalog-tone-pill("--sol-violet", "--sol-violet-rgb"); }
+    &[data-tag-tone="green"]   { @include catalog-tone-pill("--sol-green", "--sol-green-rgb"); }
+    &[data-tag-tone="magenta"] { @include catalog-tone-pill("--sol-magenta", "--sol-magenta-rgb"); }
+    &[data-tag-tone="blue"]    { @include catalog-tone-pill("--sol-blue", "--sol-blue-rgb"); }
+    &[data-tag-tone="yellow"]  { @include catalog-tone-pill("--sol-yellow", "--sol-yellow-rgb"); }
+  }
+
+  // Empty state & Footer Reset
   .no-matching-documents,
   .apt-dt-empty {
-    padding: 2rem 1rem;
-    text-align: center;
+    padding: 2.25rem 1rem !important;
+    text-align: center !important;
     color: var(--sol-base1);
-    font-size: 0.95rem;
-    font-style: normal !important;
+    font-size: 0.92rem;
+  }
+
+  .catalog-empty-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .catalog-empty-icon {
+    font-size: 1.5rem;
+    color: var(--sol-base1);
+    opacity: 0.7;
+  }
+
+  .catalog-empty-text {
+    margin: 0;
+    color: var(--sol-base01);
+  }
+
+  .catalog-reset-btn,
+  .catalog-footer-reset {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    border: 1px solid rgba(var(--sol-blue-rgb), 0.3);
+    background: rgba(var(--sol-blue-rgb), 0.1);
+    color: var(--sol-blue);
+    border-radius: 6px;
+    padding: 0.28rem 0.65rem;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+
+    &:hover {
+      background: rgba(var(--sol-blue-rgb), 0.18);
+      border-color: var(--sol-blue);
+    }
   }
 }

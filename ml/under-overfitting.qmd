@@ -3,7 +3,9 @@ title: "Compromis Biais-Variance"
 icon: "⚖️"
 categories:
   - Machine Learning
-  - Data & IA
+  - Biais-Variance
+  - Généralisation
+  - Diagnostic
 description: "Diagnostiquer le sous-apprentissage (underfitting) et le sur-apprentissage (overfitting) pour équilibrer un modèle."
 ---
 

@@ -2,7 +2,9 @@
 title: "Classes & Instances"
 icon: "🪙"
 categories:
-  - Programmation Orientée Objet
+  - POO
+  - "Classes & Objets"
+  - "CPU & RAM"
   - Développement
 description: "Comprendre le cœur de la POO : la classe (le moule) vs l'instance (l'objet), les constructeurs et la mémoire Stack/Heap."
 ---

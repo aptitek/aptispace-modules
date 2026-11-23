@@ -2,7 +2,9 @@
 title: "Traitement du Langage Naturel (NLP)"
 icon: "📖"
 categories:
-  - LLM & IA
+  - "LLM & IA"
+  - NLP
+  - Tokenisation
   - Deep Learning
 description: "Découvrir la tokenisation, la vectorisation de texte et l'évolution des modèles statistiques vers le Deep Learning."
 ---

@@ -3,7 +3,9 @@ title: "Réseaux et Communication Docker"
 icon: "🌐"
 categories:
   - Docker
-  - Système & Réseau
+  - Réseau
+  - Conteneurisation
+  - Sécurité
 description: "Configurer les drivers de réseau Docker (bridge, host) et assurer la communication sécurisée inter-conteneurs."
 ---
 

@@ -3,7 +3,9 @@ title: "Navigation Sécurisée, Mises à Jour & Sauvegardes"
 icon: "🛡️"
 categories:
   - Informatique
-  - Fondations
+  - Sécurité
+  - Réseau
+  - Sauvegardes
 description: "Sécuriser ses communications (HTTPS, VPN, Tor), blinder son navigateur contre le pistage et les cookies (Brave, uBlock Origin), maintenir ses appareils à jour et appliquer les 5 règles de sauvegarde."
 ---
 

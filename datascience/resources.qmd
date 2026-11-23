@@ -3,6 +3,8 @@ title: "Ressources et Téléchargements"
 icon: "📁"
 categories:
   - Data Science
+  - Analytique
+  - Supports
   - Ressources
 description: "Retrouvez la présentation Genially, les liens de référence et les supports complémentaires pour la Data Science."
 ---

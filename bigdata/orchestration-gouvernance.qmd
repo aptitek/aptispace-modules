@@ -4,7 +4,9 @@ icon: "🛡️"
 bibliography: bibliography.bib
 categories:
   - Big Data
-  - Data & IA
+  - Orchestration
+  - "Gouvernance & RGPD"
+  - "Pipelines & ETL"
 description: "Piloter des graphes de dépendances déterministes (Airflow, Dagster), bloquer les données viciées par branche Write-Audit-Publish (WAP) et appliquer le droit à l'oubli RGPD sur stockage immuable."
 ---
 

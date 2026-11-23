@@ -3,7 +3,9 @@ title: "Statistiques Descriptives"
 icon: "📐"
 categories:
   - Statistiques
-  - Data & IA
+  - Mathématiques
+  - Analytique
+  - Data Science
 description: "Explorer les métriques fondamentales (moyenne, médiane, variance, écart-type) pour résumer et interpréter des distributions."
 ---
 

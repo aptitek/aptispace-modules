@@ -4,7 +4,9 @@ icon: "⚙️"
 bibliography: bibliography.bib
 categories:
   - Big Data
-  - Data & IA
+  - Systèmes Distribués
+  - Calcul Distribué
+  - Orchestration
 description: "Déplacer le calcul vers les données, dépasser les goulots d'Hadoop 1.x grâce aux conteneurs fongibles de YARN et maîtriser le Shuffle et l'exécution spéculative."
 ---
 

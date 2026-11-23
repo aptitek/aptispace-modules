@@ -4,7 +4,9 @@ icon: "🔀"
 bibliography: bibliography.bib
 categories:
   - Big Data
-  - Data & IA
+  - "Pipelines & ETL"
+  - Data Warehouse
+  - Analytique
 description: "Résoudre le dilemme vitesse-qualité en arbitrant entre prévention ETL (Schema-on-Write), vélocité Cloud ELT (Schema-on-Read) et routage hybride intelligent."
 ---
 

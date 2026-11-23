@@ -4,7 +4,9 @@ icon: "🪵"
 bibliography: bibliography.bib
 categories:
   - Big Data
-  - Data & IA
+  - Stockage
+  - "Parquet & Arrow"
+  - Data Lake
 description: "Exploiter les encodages légers vectorisés SIMD, décortiquer l'architecture hiérarchique d'Apache Parquet et comprendre les limites d'un Data Lake brut."
 ---
 

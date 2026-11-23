@@ -3,7 +3,9 @@ title: "Modèles & Apprentissage Automatique"
 icon: "🧩"
 categories:
   - Machine Learning
-  - Data & IA
+  - Modélisation
+  - Apprentissage
+  - Fondations
 description: "Découvrir les grands paradigmes du Machine Learning : supervisé, non-supervisé et par renforcement."
 ---
 

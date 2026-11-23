@@ -4,6 +4,8 @@ icon: "🔤"
 categories:
   - UI/UX Design
   - Design System
+  - Typographie
+  - Accessibilité
 description: "Choisir et associer des polices de caractères pour établir un rythme de lecture fluide et lisible."
 ---
 

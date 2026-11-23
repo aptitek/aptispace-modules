@@ -3,7 +3,9 @@ title: "Système d'Exploitation, Licences & Pilotes"
 icon: "⚙️"
 categories:
   - Informatique
-  - Fondations
+  - "OS & Amorçage"
+  - Logiciel Libre
+  - Administration
 description: "Comprendre la séquence d'amorçage (BIOS/UEFI), le rôle du système d'exploitation (Windows, Linux, macOS), les licences logicielles (Libre vs Propriétaire) et la gestion des pilotes."
 ---
 

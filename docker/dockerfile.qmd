@@ -3,7 +3,9 @@ title: "Création d'Images avec Dockerfile"
 icon: "📄"
 categories:
   - Docker
-  - Système & Réseau
+  - Dockerfile
+  - Automatisation
+  - Sécurité
 description: "Rédiger des Dockerfiles optimisés et sécurisés pour automatiser la construction d'images personnalisées."
 ---
 

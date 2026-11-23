@@ -2,7 +2,9 @@
 title: "Architecture Transformer & Attention"
 icon: "⚡"
 categories:
-  - LLM & IA
+  - "LLM & IA"
+  - Transformers
+  - Attention
   - Deep Learning
 description: "Visualiser et comprendre le mécanisme de self-attention (Scaled Dot-Product) au cœur de l'architecture Transformer."
 ---

@@ -3,7 +3,9 @@ title: "Matériel, Carte Mère & Alimentation"
 icon: "🖥️"
 categories:
   - Informatique
-  - Fondations
+  - Matériel
+  - Architecture
+  - "CPU & RAM"
 description: "Explorer l'anatomie d'une carte mère (CPU, RAM, M.2, PCI, Chipset, CMOS), les ports et périphériques, l'alimentation électrique et l'éjection sécurisée des supports USB."
 ---
 

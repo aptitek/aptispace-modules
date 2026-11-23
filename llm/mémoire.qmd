@@ -2,7 +2,9 @@
 title: "Mémoire & Fenêtre de Contexte"
 icon: "💾"
 categories:
-  - LLM & IA
+  - "LLM & IA"
+  - "Contexte & Mémoire"
+  - Attention
   - Deep Learning
 description: "Gérer la fenêtre d'attention, la mémoire contextuelle et les stratégies d'extension pour les modèles de langage."
 ---

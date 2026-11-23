@@ -5,6 +5,8 @@ icon: "💎"
 categories:
   - UI/UX Design
   - Design System
+  - Design Tokens
+  - "CSS & Thèmes"
 description: "Centraliser les décisions de style (couleurs, espaces, typographie) sous forme de variables agnostiques."
 ---
 

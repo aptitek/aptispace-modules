@@ -3,7 +3,9 @@ title: "Panorama des Outils IA"
 icon: "🤖"
 categories:
   - Outils IA
-  - Data & IA
+  - "LLM & IA"
+  - Productivité
+  - Aide-Mémoire
 description: "Tableau récapitulatif interactif des principaux outils d'intelligence artificielle, classés par modalité et cas d'usage."
 ---
 

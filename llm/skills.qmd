@@ -2,8 +2,10 @@
 title: "Compétences & Outillage des Agents"
 icon: "🛠️"
 categories:
-  - LLM & IA
-  - Deep Learning
+  - "LLM & IA"
+  - Agents IA
+  - "MCP & Outils"
+  - Automatisation
 description: "Définir des outils exécutables et des compétences structurées pour étendre l'autonomie des agents d'IA."
 ---
 

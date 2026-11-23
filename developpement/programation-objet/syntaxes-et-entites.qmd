@@ -2,7 +2,9 @@
 title: "Grammaire & Entités de Code"
 icon: "🧱"
 categories:
-  - Programmation Orientée Objet
+  - POO
+  - "Syntaxe & Grammaire"
+  - Fondations
   - Développement
 description: "Identifier les briques fondamentales de tout langage : mots-clés, identifiants, littéraux, instructions et expressions."
 ---

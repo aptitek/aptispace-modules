@@ -3,7 +3,9 @@ title: "Entraînement & Fonction de Perte"
 icon: "🎯"
 categories:
   - Machine Learning
-  - Data & IA
+  - Fonction de Perte
+  - Optimisation
+  - Modélisation
 description: "Comprendre l'ajustement des poids et biais par la mesure et la minimisation de l'erreur globale."
 ---
 

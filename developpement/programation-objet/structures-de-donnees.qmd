@@ -2,7 +2,9 @@
 title: "Structures de Données"
 icon: "🏷️"
 categories:
-  - Programmation Orientée Objet
+  - POO
+  - Structures de Données
+  - Algorithmique
   - Développement
 description: "Découvrir et manipuler les collections de données essentielles : énumérations, structures, listes et dictionnaires."
 ---

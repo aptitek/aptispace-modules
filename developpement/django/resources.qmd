@@ -3,6 +3,8 @@ title: "Ressources et Téléchargements"
 icon: "📁"
 categories:
   - Django
+  - Python
+  - Web
   - Ressources
 description: "Retrouvez les fiches synthétiques, projets d'exemples et guides de référence sur Django et l'architecture MVT."
 ---

@@ -2,7 +2,9 @@
 title: "Blocs, Portée & Flux de Contrôle"
 icon: "🔀"
 categories:
-  - Programmation Orientée Objet
+  - POO
+  - Algorithmique
+  - Flux de Contrôle
   - Développement
 description: "Maîtriser la portée des variables (scope), la pile d'exécution, les structures conditionnelles et les boucles."
 ---

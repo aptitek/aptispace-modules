@@ -4,6 +4,8 @@ icon: "🖋️"
 categories:
   - Recherche
   - Méthodologie
+  - "CSL & Citations"
+  - Rédaction Scientifique
 description: "Maîtriser les règles déontologiques de citation, la hiérarchie des sources en informatique et les formats CSL (IEEE, AAAI, ACM, APA)."
 ---
 

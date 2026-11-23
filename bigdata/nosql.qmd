@@ -4,7 +4,9 @@ icon: "⚡"
 bibliography: bibliography.bib
 categories:
   - Big Data
-  - Data & IA
+  - "NoSQL & LSM"
+  - Stockage
+  - Systèmes Distribués
 description: "Répartir des milliards de clés sans tempête réseau grâce au hachage cohérent et absorber des écritures aléatoires massives avec les moteurs LSM-Tree (MemTable, SSTables, Bloom Filters)."
 ---
 

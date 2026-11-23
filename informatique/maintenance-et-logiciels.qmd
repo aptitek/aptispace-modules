@@ -3,7 +3,9 @@ title: "Maintenance Système & Gestion des Logiciels"
 icon: "🧰"
 categories:
   - Informatique
-  - Fondations
+  - Administration
+  - Logiciel Libre
+  - Maintenance
 description: "Entretenir et nettoyer son système (BleachBit, CCleaner, Tron Script), installer ses applications proprement avec un gestionnaire de paquets (Chocolatey) et trouver des alternatives libres."
 ---
 

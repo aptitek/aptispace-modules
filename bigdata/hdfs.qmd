@@ -4,7 +4,9 @@ icon: "🗄️"
 bibliography: bibliography.bib
 categories:
   - Big Data
-  - Data & IA
+  - Systèmes Distribués
+  - Stockage
+  - Tolérance aux Pannes
 description: "Comprendre le découplage NameNode/DataNodes, le dimensionnement des blocs de 128 Mo, le placement Rack-Aware et la résilience automatique face aux pannes matérielles."
 ---
 

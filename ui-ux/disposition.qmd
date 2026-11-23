@@ -4,6 +4,8 @@ icon: "📐"
 categories:
   - UI/UX Design
   - Design System
+  - "Grilles & Layout"
+  - Responsive
 description: "Mettre en page des interfaces réactives et harmonieuses grâce aux grilles et systèmes de modules."
 ---
 

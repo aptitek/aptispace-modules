@@ -3,7 +3,9 @@ title: "Introduction à la Science des Données"
 icon: "📊"
 categories:
   - Data Science
-  - Data & IA
+  - Cycle de Vie
+  - "Pipelines & ETL"
+  - Fondations
 description: "Découvrez le rôle du Data Detective, l'entonnoir de raffinage de la donnée et la timeline du cycle de vie en 7 étapes (de l'Acquisition au MLOps)."
 ---
 

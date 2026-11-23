@@ -3,8 +3,10 @@ title: "Architecture d'un Jeu Multi-Joueurs"
 icon: "🎮"
 description: "Conception et sécurisation des boucles de communication temps réel pour jeux web multi-joueurs."
 categories:
-  - Projets
-  - Vibe Coding
+  - Projet
+  - Web
+  - Temps Réel
+  - Sécurité
 ---
 
 # 🎮 Projet Vibe Coding : Développement Agentique d'un Jeu Multijoueur ".io"

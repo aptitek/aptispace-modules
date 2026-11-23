@@ -4,7 +4,9 @@ icon: "🧭"
 bibliography: bibliography.bib
 categories:
   - Big Data
-  - Data & IA
+  - Systèmes Distribués
+  - "Consensus & Raft"
+  - Tolérance aux Pannes
 description: "Garantir l'accord entre serveurs faillibles grâce aux quorums stricts (W + R > N), à l'élection de leader Raft et aux jetons de clôture (Fencing Tokens) contre le Split-Brain."
 ---
 

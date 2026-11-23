@@ -3,7 +3,9 @@ title: "Gestion des Conteneurs"
 icon: "📦"
 categories:
   - Docker
-  - Système & Réseau
+  - Conteneurisation
+  - Isolation
+  - DevOps
 description: "Découvrir les principes de la conteneurisation, exécuter et inspecter des conteneurs isolés."
 ---
 

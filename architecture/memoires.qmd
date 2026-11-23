@@ -3,7 +3,9 @@ title: "Hiérarchie des Mémoires"
 icon: "🧠"
 categories:
   - Architecture
-  - Système
+  - Matériel
+  - Stockage
+  - "CPU & RAM"
 description: "Explorer la vitesse, la capacité et le rôle des registres CPU, caches L1/L2/L3, RAM et stockage de masse."
 ---
 

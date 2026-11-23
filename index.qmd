@@ -1,12 +1,12 @@
 ---
 title: "Catalogue des Cours"
-subtitle: "Explorez et recherchez l'ensemble des modules interactifs et simulateurs d'Aptispace."
+subtitle: "Explorez, filtrez et parcourez l'ensemble des modules interactifs, projets et simulateurs d'Aptispace."
 page-layout: full
 lang: fr
 language:
   listing-page-order-by: "Trier par"
-  listing-page-order-by-default: "Par défaut"
-  listing-page-filter-placeholder: "Filtrer les cours..."
+  listing-page-order-by-default: "Par dossier"
+  listing-page-filter-placeholder: "Rechercher par titre, tag, description ou dossier..."
 toc: false
 sidebar: false
 listing:
@@ -18,121 +18,192 @@ listing:
       - "!legacy/**"
       - "!tests/**"
       - "!archive/**"
+      - "!_extensions/**"
     type: table
+    page-size: 200
     sort: "title asc"
-    filter-ui: true
-    sort-ui: true
+    filter-ui: [title, categories, description]
+    sort-ui: [title]
     fields: [icon, title, categories, description]
     field-display-names:
       icon: " "
-      title: "Module / Cours"
-      categories: "Discipline"
+      title: "Cours"
+      categories: "Tags"
       description: "Description"
 
-  - id: catalog-data
+  - id: catalog-informatique
     contents:
-      - "bigdata/*.qmd"
-      - "datascience/*.qmd"
-      - "ml/*.qmd"
-      - "llm/*.qmd"
-      - "maths/*.qmd"
-      - "outils/ia/*.qmd"
+      - "informatique/*.qmd"
+      - "!legacy/**"
     type: table
+    page-size: 200
     sort: "title asc"
-    filter-ui: true
-    sort-ui: true
+    filter-ui: [title, categories, description]
+    sort-ui: [title]
     fields: [icon, title, categories, description]
     field-display-names:
       icon: " "
-      title: "Module / Cours"
-      categories: "Discipline"
+      title: "Cours"
+      categories: "Tags"
       description: "Description"
 
   - id: catalog-systeme
     contents:
-      - "architecture/*.qmd"
-      - "infra/*.qmd"
-      - "docker/*.qmd"
       - "linux/*.qmd"
-      - "systeme-reseau/**/*.qmd"
+      - "architecture/*.qmd"
+      - "!legacy/**"
     type: table
+    page-size: 200
     sort: "title asc"
-    filter-ui: true
-    sort-ui: true
+    filter-ui: [title, categories, description]
+    sort-ui: [title]
     fields: [icon, title, categories, description]
     field-display-names:
       icon: " "
-      title: "Module / Cours"
-      categories: "Discipline"
+      title: "Cours"
+      categories: "Tags"
+      description: "Description"
+
+  - id: catalog-devops
+    contents:
+      - "docker/*.qmd"
+      - "infra/*.qmd"
+      - "!legacy/**"
+    type: table
+    page-size: 200
+    sort: "title asc"
+    filter-ui: [title, categories, description]
+    sort-ui: [title]
+    fields: [icon, title, categories, description]
+    field-display-names:
+      icon: " "
+      title: "Cours"
+      categories: "Tags"
       description: "Description"
 
   - id: catalog-dev
     contents:
       - "developpement/**/*.qmd"
-      - "informatique/*.qmd"
-      - "projets/*.qmd"
+      - "!legacy/**"
     type: table
+    page-size: 200
     sort: "title asc"
-    filter-ui: true
-    sort-ui: true
+    filter-ui: [title, categories, description]
+    sort-ui: [title]
     fields: [icon, title, categories, description]
     field-display-names:
       icon: " "
-      title: "Module / Cours"
-      categories: "Discipline"
+      title: "Cours"
+      categories: "Tags"
       description: "Description"
 
-  - id: catalog-recherche
+  - id: catalog-data-ml
     contents:
-      - "recherche/*.qmd"
+      - "datascience/*.qmd"
+      - "maths/*.qmd"
+      - "ml/*.qmd"
+      - "!legacy/**"
     type: table
+    page-size: 200
     sort: "title asc"
-    filter-ui: true
-    sort-ui: true
+    filter-ui: [title, categories, description]
+    sort-ui: [title]
     fields: [icon, title, categories, description]
     field-display-names:
       icon: " "
-      title: "Module / Cours"
-      categories: "Discipline"
+      title: "Cours"
+      categories: "Tags"
+      description: "Description"
+
+  - id: catalog-bigdata
+    contents:
+      - "bigdata/*.qmd"
+      - "!legacy/**"
+    type: table
+    page-size: 200
+    sort: "title asc"
+    filter-ui: [title, categories, description]
+    sort-ui: [title]
+    fields: [icon, title, categories, description]
+    field-display-names:
+      icon: " "
+      title: "Cours"
+      categories: "Tags"
+      description: "Description"
+
+  - id: catalog-llm
+    contents:
+      - "llm/*.qmd"
+      - "outils/ia/*.qmd"
+      - "!legacy/**"
+    type: table
+    page-size: 200
+    sort: "title asc"
+    filter-ui: [title, categories, description]
+    sort-ui: [title]
+    fields: [icon, title, categories, description]
+    field-display-names:
+      icon: " "
+      title: "Cours"
+      categories: "Tags"
       description: "Description"
 
   - id: catalog-uiux
     contents:
       - "ui-ux/*.qmd"
+      - "!legacy/**"
     type: table
+    page-size: 200
     sort: "title asc"
-    filter-ui: true
-    sort-ui: true
+    filter-ui: [title, categories, description]
+    sort-ui: [title]
     fields: [icon, title, categories, description]
     field-display-names:
       icon: " "
-      title: "Module / Cours"
-      categories: "Discipline"
+      title: "Cours"
+      categories: "Tags"
+      description: "Description"
+
+  - id: catalog-projets-recherche
+    contents:
+      - "projets/*.qmd"
+      - "recherche/*.qmd"
+      - "!legacy/**"
+    type: table
+    page-size: 200
+    sort: "title asc"
+    filter-ui: [title, categories, description]
+    sort-ui: [title]
+    fields: [icon, title, categories, description]
+    field-display-names:
+      icon: " "
+      title: "Cours"
+      categories: "Tags"
       description: "Description"
 ---
 
-::: {.card-window}
+::: {.card-window .catalog-window}
 #### Explorer par Domaine {.bi-compass}
 
-:::: {.tabs}
-##### Tous les Cours {.bi-collection}
+:::: {.tabs .catalog-tabs}
+##### Tous {.bi-collection}
 
 ::::: {#catalog-all}
 :::::
 
-##### Recherche & Méthode {.bi-search}
+##### Informatique {.bi-pc-display}
 
-::::: {#catalog-recherche}
+::::: {#catalog-informatique}
 :::::
 
-##### Data & IA {.bi-robot}
-
-::::: {#catalog-data}
-:::::
-
-##### Système & Réseau {.bi-hdd-network}
+##### Linux & Système {.bi-terminal}
 
 ::::: {#catalog-systeme}
+:::::
+
+##### Docker & DevOps {.bi-box-seam}
+
+::::: {#catalog-devops}
 :::::
 
 ##### Développement {.bi-code-slash}
@@ -140,9 +211,29 @@ listing:
 ::::: {#catalog-dev}
 :::::
 
-##### UI/UX Design {.bi-palette}
+##### Data & ML {.bi-graph-up-arrow}
+
+::::: {#catalog-data-ml}
+:::::
+
+##### Big Data {.bi-hdd-network}
+
+::::: {#catalog-bigdata}
+:::::
+
+##### LLM & IA {.bi-robot}
+
+::::: {#catalog-llm}
+:::::
+
+##### UI/UX {.bi-palette}
 
 ::::: {#catalog-uiux}
+:::::
+
+##### Projets & Recherche {.bi-journal-bookmark}
+
+::::: {#catalog-projets-recherche}
 :::::
 ::::
 :::

@@ -3,7 +3,9 @@ title: "Clavier, Modificateurs & Raccourcis"
 icon: "⌨️"
 categories:
   - Informatique
-  - Fondations
+  - Matériel
+  - Ergonomie
+  - Productivité
 description: "Maîtriser la topographie d'un clavier, les 4 niveaux d'étiquettes d'une touche (Shift, Alt Gr) et les raccourcis essentiels (édition, système, fenêtres et navigation textuelle)."
 ---
 

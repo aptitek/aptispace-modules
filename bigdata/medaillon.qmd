@@ -4,7 +4,9 @@ icon: "🥇"
 bibliography: bibliography.bib
 categories:
   - Big Data
-  - Data & IA
+  - "Pipelines & ETL"
+  - Qualité de Données
+  - Architecture Médaillon
 description: "Structurer le raffinage logique des données en trois couches auditées : immuabilité Bronze et Replay, portes de quarantaine Silver, modélisation Kimball SCD2 Gold et idempotence MERGE."
 ---
 

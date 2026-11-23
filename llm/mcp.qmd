@@ -2,8 +2,10 @@
 title: "Model Context Protocol (MCP)"
 icon: "🔌"
 categories:
-  - LLM & IA
-  - Deep Learning
+  - "LLM & IA"
+  - Agents IA
+  - "MCP & Outils"
+  - Architecture Logicielle
 description: "Connecter les agents LLM aux outils externes, bases de données et API via le protocole universel MCP."
 ---
 

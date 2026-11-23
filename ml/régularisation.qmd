@@ -3,7 +3,9 @@ title: "Régularisation & Généralisation"
 icon: "🎛️"
 categories:
   - Machine Learning
-  - Data & IA
+  - Régularisation
+  - Généralisation
+  - Deep Learning
 description: "Appliquer des méthodes de régularisation (L1, L2, Dropout) pour préserver la capacité de généralisation."
 ---
 

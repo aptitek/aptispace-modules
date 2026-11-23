@@ -4,6 +4,8 @@ icon: "🎨"
 categories:
   - UI/UX Design
   - Design System
+  - Couleurs
+  - Accessibilité
 description: "Créer un système de couleurs accessible, contrasté et décliné en modes clair et sombre."
 ---
 

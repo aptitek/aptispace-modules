@@ -3,7 +3,9 @@ title: "Stockage Colonnaire"
 icon: "📊"
 categories:
   - Data Science
-  - Data & IA
+  - Stockage
+  - "Parquet & Arrow"
+  - Analytique
 description: "Comprendre le formatage mémoire par colonne (Apache Arrow, Parquet) pour accélérer les requêtes analytiques sur gros volumes."
 ---
 
