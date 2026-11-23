@@ -1,10 +1,20 @@
 // =============================================================================
-// course-catalog.js — Interactive Course Catalog Enhancement (Search, Tags, Folders)
+// course-catalog.js — Interactive Course Catalog Enhancement (Search, Tags, Folders,
+// Chronological Progression & Multi-Axis Dependency Navigation)
 // =============================================================================
+
+import {
+  DOMAIN_BRANCHES,
+  getCachedCurriculum,
+  loadCurriculum,
+  normalizeBiClass,
+  normalizeCourseId,
+  renderCourseIconBadge
+} from "./course-curriculum-data.js";
 
 const FOLDER_META = {
   informatique: {
-    label: "Bases de l'Informatique",
+    label: "Bases de l'Informatique (Socle)",
     icon: "bi-pc-display",
     order: 10
   },
@@ -29,9 +39,14 @@ const FOLDER_META = {
     order: 50
   },
   "developpement/programation-objet": {
-    label: "Programmation Orientée Objet",
+    label: "Programmation Orientée Objet (Python)",
     icon: "bi-braces",
     order: 60
+  },
+  "ui-ux": {
+    label: "UI/UX Design & Design System",
+    icon: "bi-palette",
+    order: 65
   },
   "developpement/django": {
     label: "Framework Web Django",
@@ -44,7 +59,7 @@ const FOLDER_META = {
     order: 80
   },
   datascience: {
-    label: "Science des Données",
+    label: "Science des Données & Jupyter",
     icon: "bi-bar-chart-line",
     order: 90
   },
@@ -53,35 +68,30 @@ const FOLDER_META = {
     icon: "bi-sliders",
     order: 100
   },
-  bigdata: {
-    label: "Big Data & Systèmes Distribués",
-    icon: "bi-hdd-network",
-    order: 110
-  },
   llm: {
     label: "LLM, Deep Learning & Agents IA",
     icon: "bi-stars",
-    order: 120
+    order: 110
   },
   "outils/ia": {
     label: "Outils & Écosystème IA",
     icon: "bi-tools",
+    order: 120
+  },
+  bigdata: {
+    label: "Big Data & Systèmes Distribués",
+    icon: "bi-hdd-network",
     order: 130
-  },
-  "ui-ux": {
-    label: "UI/UX Design & Design System",
-    icon: "bi-palette",
-    order: 140
-  },
-  projets: {
-    label: "Projets Pratiques",
-    icon: "bi-kanban",
-    order: 150
   },
   recherche: {
     label: "Recherche & Méthodologie Scientifique",
     icon: "bi-journal-bookmark",
-    order: 160
+    order: 140
+  },
+  projets: {
+    label: "Projets Intégrateurs",
+    icon: "bi-kanban",
+    order: 150
   }
 };
 
@@ -256,9 +266,7 @@ function normalizeSearchText(str) {
 
 function extractFolderKey(href) {
   if (!href) return "autres";
-  const cleaned = href
-    .replace(/^[./]+/, "")
-    .replace(/[?#].*$/, "");
+  const cleaned = normalizeCourseId(href);
   const parts = cleaned.split("/").filter(Boolean);
   if (parts.length <= 1) return "racine";
   parts.pop();
@@ -307,17 +315,19 @@ function decodeQuartoCategories(encodedAttr, fallbackText) {
  * - Collapsible folder group headers inside the table + Group/Flat toggle
  * - Live result count badges on domain tabs
  */
-export function initCourseCatalog() {
+export async function initCourseCatalog(curriculumArg = null) {
   if (typeof document === "undefined") return;
 
   const listingEls = Array.from(document.querySelectorAll(".quarto-listing"));
   if (listingEls.length === 0) return;
 
+  const curriculum = curriculumArg || getCachedCurriculum() || (await loadCurriculum());
+
   // Shared state across tabs inside .catalog-tabs
   const sharedState = {
     query: "",
     activeTag: "",
-    sortMode: "folder",
+    sortMode: "chronological",
     grouped: true
   };
 
@@ -377,16 +387,149 @@ export function initCourseCatalog() {
       const description = descEl ? descEl.textContent.trim() : "";
 
       const readingTime = parseInt(tr.dataset.listingReadingTimeSort || "0", 10) || 0;
+      const courseId = normalizeCourseId(href);
+      const currMeta = curriculum ? curriculum.byId.get(courseId) : null;
+      const chronoOrder = currMeta ? currMeta.order : 999 + idx;
 
-      // Add compact folder breadcrumb under course title (visible in Flat View)
+      // Replace raw icon string in first column with a colored Solarized Bootstrap Icon badge
+      const iconCell = tr.querySelector(".listing-icon") || tr.querySelector("td:first-child");
+      if (iconCell && !iconCell.querySelector(".apt-course-icon")) {
+        const rawIconText = iconCell.textContent.trim();
+        const fallbackTone = DOMAIN_BRANCHES[folderKey]?.tone || "cyan";
+        const biName = normalizeBiClass(
+          currMeta?.icon || rawIconText,
+          folderMeta.icon || "bi-journal-text"
+        );
+        const iconTone = currMeta?.iconTone || fallbackTone;
+        iconCell.innerHTML = renderCourseIconBadge(biName, iconTone);
+      }
+
+      // Add chronological badge + compact folder breadcrumb under course title
       if (titleLink && !tr.querySelector(".catalog-row-folder")) {
         const titleTd = titleLink.closest("td");
         if (titleTd) {
           titleTd.classList.add("catalog-td-title");
+          if (currMeta) {
+            const topMeta = document.createElement("div");
+            topMeta.className = "catalog-row-step-line";
+            topMeta.innerHTML = `<span class="catalog-chrono-badge" title="Rang chronologique #${currMeta.order} sur ${curriculum.nodes.length}">#${String(currMeta.order).padStart(2, "0")}</span><span class="catalog-step-tag">${currMeta.step}</span>`;
+            titleTd.insertBefore(topMeta, titleLink);
+          }
           const folderHint = document.createElement("div");
           folderHint.className = "catalog-row-folder";
           folderHint.innerHTML = `<i class="bi ${folderMeta.icon}" aria-hidden="true"></i><span>${folderMeta.label}</span><code class="catalog-folder-code">${folderKey}/</code>`;
           titleTd.appendChild(folderHint);
+        }
+      }
+
+      // Add compact Prev / Next / Dependencies / Graph strip under description
+      if (descEl && currMeta && !tr.querySelector(".catalog-row-deps")) {
+        const descTd = descEl.closest("td");
+        if (descTd) {
+          const prevMeta = currMeta.domainPrevId
+            ? curriculum.byId.get(currMeta.domainPrevId)
+            : currMeta.prevId
+              ? curriculum.byId.get(currMeta.prevId)
+              : null;
+          const nextMeta = currMeta.domainNextId
+            ? curriculum.byId.get(currMeta.domainNextId)
+            : currMeta.nextId
+              ? curriculum.byId.get(currMeta.nextId)
+              : null;
+
+          const prereqNames = currMeta.prereqs
+            .map(id => curriculum.byId.get(id)?.title)
+            .filter(Boolean);
+          const unlockNames = currMeta.unlocks
+            .map(id => curriculum.byId.get(id)?.title)
+            .filter(Boolean);
+          const adjNames = currMeta.adjacent
+            .map(a => {
+              const p = curriculum.byId.get(a.id);
+              return p ? `${p.title} (${a.why})` : "";
+            })
+            .filter(Boolean);
+
+          const depsBar = document.createElement("div");
+          depsBar.className = "catalog-row-deps";
+
+          if (prevMeta) {
+            const prevA = document.createElement("a");
+            prevA.className = "catalog-dep-link";
+            prevA.href = `./${prevMeta.id.split("/").map(encodeURIComponent).join("/")}.html`;
+            prevA.title = `Cours précédent : #${String(prevMeta.order).padStart(2, "0")} ${prevMeta.title}`;
+            prevA.innerHTML = `<i class="bi bi-arrow-left" aria-hidden="true"></i><span>Préc.</span>`;
+            depsBar.appendChild(prevA);
+          }
+
+          if (nextMeta) {
+            const nextA = document.createElement("a");
+            nextA.className = "catalog-dep-link";
+            nextA.href = `./${nextMeta.id.split("/").map(encodeURIComponent).join("/")}.html`;
+            nextA.title = `Cours suivant : #${String(nextMeta.order).padStart(2, "0")} ${nextMeta.title}`;
+            nextA.innerHTML = `<span>Suiv.</span><i class="bi bi-arrow-right" aria-hidden="true"></i>`;
+            depsBar.appendChild(nextA);
+          }
+
+          const makeGraphFocusChip = (html, tooltip, tone) => {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.className = "catalog-dep-chip";
+            b.dataset.tone = tone;
+            b.title = tooltip;
+            b.innerHTML = html;
+            b.addEventListener("click", evt => {
+              evt.preventDefault();
+              evt.stopPropagation();
+              if (window.__aptitekCourseGraph) {
+                window.__aptitekCourseGraph.focusCourse(currMeta.id, {
+                  animatePan: true,
+                  zoomIn: true
+                });
+              }
+            });
+            return b;
+          };
+
+          if (currMeta.prereqs.length > 0) {
+            depsBar.appendChild(
+              makeGraphFocusChip(
+                `<span>↑ ${currMeta.prereqs.length} prérequis</span>`,
+                `Prérequis verticaux : ${prereqNames.join(" · ")} (Cliquer pour voir dans le graphe)`,
+                "blue"
+              )
+            );
+          }
+
+          if (currMeta.unlocks.length > 0) {
+            depsBar.appendChild(
+              makeGraphFocusChip(
+                `<span>↓ ${currMeta.unlocks.length} suite${currMeta.unlocks.length > 1 ? "s" : ""}</span>`,
+                `Débloque ensuite : ${unlockNames.join(" · ")} (Cliquer pour voir dans le graphe)`,
+                "green"
+              )
+            );
+          }
+
+          if (currMeta.adjacent.length > 0) {
+            depsBar.appendChild(
+              makeGraphFocusChip(
+                `<span>↔ ${currMeta.adjacent.length} adjacent${currMeta.adjacent.length > 1 ? "s" : ""}</span>`,
+                `Ponts transversaux : ${adjNames.join(" | ")}`,
+                "magenta"
+              )
+            );
+          }
+
+          depsBar.appendChild(
+            makeGraphFocusChip(
+              `<i class="bi bi-diagram-3" aria-hidden="true"></i><span>Graphe</span>`,
+              `Localiser « ${title} » et ses dépendances dans le graphe interactif`,
+              "cyan"
+            )
+          );
+
+          descTd.appendChild(depsBar);
         }
       }
 
@@ -418,7 +561,14 @@ export function initCourseCatalog() {
       }
 
       const searchHaystack = normalizeSearchText(
-        [title, tags.join(" "), description, folderMeta.label, folderKey].join(" ")
+        [
+          title,
+          currMeta ? `#${currMeta.order} ${currMeta.step}` : "",
+          tags.join(" "),
+          description,
+          folderMeta.label,
+          folderKey
+        ].join(" ")
       );
 
       return {
@@ -426,6 +576,8 @@ export function initCourseCatalog() {
         tr,
         title,
         href,
+        courseId,
+        chronoOrder,
         folderKey,
         folderMeta,
         tags,
@@ -543,7 +695,8 @@ export function initCourseCatalog() {
     sortSelect.className = "apt-dt-filter catalog-sort-select";
     sortSelect.setAttribute("aria-label", "Trier les cours");
     [
-      { value: "folder", label: "Tri : Par dossier" },
+      { value: "chronological", label: "Tri : Ordre chronologique" },
+      { value: "folder", label: "Tri : Dossier (A → Z)" },
       { value: "title-asc", label: "Tri : Titre (A → Z)" },
       { value: "title-desc", label: "Tri : Titre (Z → A)" },
       { value: "reading-asc", label: "Tri : Temps de lecture" }
@@ -558,6 +711,20 @@ export function initCourseCatalog() {
       syncAllInstances();
     });
     controlsRight.appendChild(sortSelect);
+
+    // Quick Jump to Interactive Dependency Graph Tab
+    const openGraphBtn = document.createElement("button");
+    openGraphBtn.type = "button";
+    openGraphBtn.className = "catalog-action-btn catalog-graph-jump-btn";
+    openGraphBtn.title = "Basculer vers le graphe interactif des dépendances (arbre/buisson)";
+    openGraphBtn.innerHTML = `<i class="bi bi-diagram-3-fill" aria-hidden="true"></i><span>Graphe</span>`;
+    openGraphBtn.addEventListener("click", () => {
+      if (window.__aptitekCourseGraph) {
+        const firstId = items[0]?.courseId || "informatique/histoire";
+        window.__aptitekCourseGraph.focusCourse(firstId, { animatePan: true, zoomIn: false });
+      }
+    });
+    controlsRight.appendChild(openGraphBtn);
 
     // Group vs Flat Toggle Button
     const groupToggleBtn = document.createElement("button");
@@ -712,6 +879,9 @@ export function initCourseCatalog() {
     }
 
     function compareItems(a, b) {
+      if (sharedState.sortMode === "chronological") {
+        return (a.chronoOrder - b.chronoOrder) || a.title.localeCompare(b.title, "fr", { sensitivity: "base", numeric: true });
+      }
       if (sharedState.sortMode === "title-desc") {
         return b.title.localeCompare(a.title, "fr", { sensitivity: "base", numeric: true });
       }
@@ -846,6 +1016,9 @@ export function initCourseCatalog() {
           });
         } else {
           const flatSorted = [...matchedItems].sort((a, b) => {
+            if (sharedState.sortMode === "chronological") {
+              return (a.chronoOrder - b.chronoOrder) || a.title.localeCompare(b.title, "fr");
+            }
             if (sharedState.sortMode === "folder") {
               const folderCmp =
                 a.folderMeta.order - b.folderMeta.order ||

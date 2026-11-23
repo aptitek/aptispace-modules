@@ -1,6 +1,25 @@
 ---
 title: "Création d'Images avec Dockerfile"
-icon: "📄"
+icon: "bi-file-earmark-ruled"
+icon-tone: "orange"
+order: 41
+step: "Docker 3/7"
+ring: 4
+prereqs:
+  - docker/conteneurs
+  - linux/environnement-variables-et-quotage
+  - linux/archives-et-gestionnaires-paquets
+adjacent:
+  - id: informatique/maintenance-et-logiciels
+    why: "Installation reproductible et immuable des dépendances logicielles"
+  - id: linux/arborescence-fhs-navigation
+    why: "Organisation standard (/app, /etc, /var) dans une image conteneur"
+  - id: linux/utilisateurs-groupes-identite
+    why: "Exécution non-root sécurisée (directive USER 1000:1000)"
+  - id: developpement/django/architecture-mvt
+    why: "Empaquetage reproductible d'une application Python/Django"
+  - id: datascience/intro-datascience
+    why: "Environnements Jupyter et Python reproductibles par image Docker"
 categories:
   - Docker
   - Dockerfile

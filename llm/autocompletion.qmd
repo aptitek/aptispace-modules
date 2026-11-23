@@ -1,6 +1,15 @@
 ---
 title: "Autocomplétion & Génération de Code"
-icon: "✨"
+icon: "bi-magic"
+icon-tone: "magenta"
+order: 77
+step: "LLM & IA 5/9"
+ring: 5
+prereqs:
+  - llm/transformers
+adjacent:
+  - id: developpement/programation-objet/principes-et-bonnes-pratiques
+    why: "Esprit critique et garde-fous qualité face au code généré par IA"
 categories:
   - "LLM & IA"
   - Génération de Code

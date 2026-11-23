@@ -75,7 +75,9 @@ export { createAttentionTokenGraph } from "./custom/attention-token-graph.js";
 export { createKvPuzzleGraph, createKvValueGraph } from "./custom/kv-puzzle-graph.js";
 export { createTransformerStackView, createResidualDemo, createLayernormIris, createFfnLens, createOutputCamera } from "./custom/transformer-block.js";
 import { initCourseCatalog } from "./custom/course-catalog.js";
-export { initCourseCatalog };
+import { initCourseGraph, initCoursePageNavigation } from "./custom/course-graph.js";
+import { loadCurriculum } from "./custom/course-curriculum-data.js";
+export { initCourseCatalog, initCourseGraph, initCoursePageNavigation, loadCurriculum };
 
 export {
   createBar,
@@ -672,6 +674,8 @@ const scheduleCourseCatalogInit = () => {
   // Run on next frame so Quarto's synchronous DOMContentLoaded List.js init finishes first
   window.requestAnimationFrame(() => {
     initCourseCatalog();
+    initCourseGraph();
+    initCoursePageNavigation();
   });
 };
 

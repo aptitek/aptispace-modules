@@ -1,6 +1,18 @@
 ---
 title: "Modèles & Apprentissage Automatique"
-icon: "🧩"
+icon: "bi-cpu"
+icon-tone: "green"
+order: 68
+step: "ML 1/5"
+ring: 3
+prereqs:
+  - maths/statistiques
+  - datascience/dataframe
+adjacent:
+  - id: developpement/programation-objet/classes-et-instances
+    why: "API orientée objet fit() / predict() des estimateurs scikit-learn et PyTorch"
+  - id: bigdata/spark
+    why: "Entraînement distribué à grande échelle sur jeux de données Parquet/Spark"
 categories:
   - Machine Learning
   - Modélisation

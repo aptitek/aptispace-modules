@@ -1,6 +1,14 @@
 ---
 title: "Traitement de Flux Continu : Event-Time, Watermarks & Exactly-Once"
-icon: "🌊"
+icon: "bi-water"
+icon-tone: "blue"
+order: 94
+step: "Big Data 12/13"
+ring: 5
+prereqs:
+  - bigdata/kafka-cdc
+  - bigdata/spark
+adjacent: []
 bibliography: bibliography.bib
 categories:
   - Big Data

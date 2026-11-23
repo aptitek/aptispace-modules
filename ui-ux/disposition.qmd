@@ -1,6 +1,14 @@
 ---
 title: "Grilles & Systèmes d'Espacement"
-icon: "📐"
+icon: "bi-grid-1x2"
+icon-tone: "blue"
+order: 58
+step: "UI/UX 5/7"
+ring: 3
+prereqs:
+  - ui-ux/polices
+  - ui-ux/icons
+adjacent: []
 categories:
   - UI/UX Design
   - Design System

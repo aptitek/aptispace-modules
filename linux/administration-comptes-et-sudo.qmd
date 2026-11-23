@@ -1,6 +1,15 @@
 ---
 title: "Administration des Comptes, chown & Délégation sudo"
-icon: "👑"
+icon: "bi-person-gear"
+icon-tone: "yellow"
+order: 23
+step: "Linux 4.3"
+ring: 3
+prereqs:
+  - linux/permissions-posix-et-bits-speciaux
+adjacent:
+  - id: docker/conteneurs
+    why: "Impact sécurité de l'appartenance au groupe docker vs sudo"
 bibliography: bibliography.bib
 categories:
   - Linux

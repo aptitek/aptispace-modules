@@ -1,6 +1,15 @@
 ---
 title: "Gestionnaires Bibliographiques"
-icon: "🗂️"
+icon: "bi-bookmarks"
+icon-tone: "yellow"
+order: 98
+step: "Recherche 3/5"
+ring: 3
+prereqs:
+  - recherche/consulter
+adjacent:
+  - id: informatique/données
+    why: "Structuration de métadonnées ouvertes BibTeX et JSON CSL"
 categories:
   - Recherche
   - Méthodologie

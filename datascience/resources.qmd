@@ -1,6 +1,13 @@
 ---
 title: "Ressources et Téléchargements"
-icon: "📁"
+icon: "bi-folder2-open"
+icon-tone: "yellow"
+order: 67
+step: "Data Science 4/4 · Ressources"
+ring: 4
+prereqs:
+  - datascience/colonnaire
+adjacent: []
 categories:
   - Data Science
   - Analytique

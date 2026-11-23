@@ -1,6 +1,15 @@
 ---
 title: "Anatomie, Filiation & États d'un Processus"
-icon: "⚙️"
+icon: "bi-diagram-2"
+icon-tone: "green"
+order: 25
+step: "Linux 5.1"
+ring: 4
+prereqs:
+  - linux/administration-comptes-et-sudo
+adjacent:
+  - id: docker/conteneurs
+    why: "Un conteneur n'est qu'un arbre de processus isolé (PID 1 du namespace)"
 bibliography: bibliography.bib
 categories:
   - Linux

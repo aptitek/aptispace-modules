@@ -1,6 +1,17 @@
 ---
 title: "Architecture Médaillon : Raffinage Bronze, Silver, Gold"
-icon: "🥇"
+icon: "bi-award"
+icon-tone: "yellow"
+order: 92
+step: "Big Data 10/13"
+ring: 5
+prereqs:
+  - bigdata/datalakehouse
+adjacent:
+  - id: datascience/intro-datascience
+    why: "Du cycle exploratoire Data Detective à l'industrialisation Bronze/Silver/Gold"
+  - id: datascience/dataframe
+    why: "Consommation des tables Gold propres dans les notebooks Data Science & BI"
 bibliography: bibliography.bib
 categories:
   - Big Data

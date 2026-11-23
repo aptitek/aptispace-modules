@@ -1,6 +1,17 @@
 ---
 title: "Model Context Protocol (MCP)"
-icon: "🔌"
+icon: "bi-plug"
+icon-tone: "cyan"
+order: 80
+step: "LLM & IA 8/9"
+ring: 5
+prereqs:
+  - llm/skills
+adjacent:
+  - id: linux/flux-standard-redirections-pipes
+    why: "Transport stdio JSON-RPC sur les descripteurs standard d'un sous-processus"
+  - id: docker/conteneurs
+    why: "Exécution confinée des serveurs MCP et outils d'agents en conteneurs"
 categories:
   - "LLM & IA"
   - Agents IA

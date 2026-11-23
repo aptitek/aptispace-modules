@@ -1,7 +1,17 @@
 ---
 title: "Design Tokens & Système de Variables"
+icon: "bi-sliders"
+icon-tone: "violet"
+order: 59
+step: "UI/UX 6/7"
+ring: 4
+prereqs:
+  - ui-ux/couleurs
+  - ui-ux/disposition
+adjacent:
+  - id: developpement/programation-objet/principes-et-bonnes-pratiques
+    why: "Source unique de vérité (DRY) partagée entre code et Design Tokens"
 subtitle: "L'atome de liaison entre Design et Tech"
-icon: "💎"
 categories:
   - UI/UX Design
   - Design System

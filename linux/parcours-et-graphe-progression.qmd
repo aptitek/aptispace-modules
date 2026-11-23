@@ -1,6 +1,15 @@
 ---
 title: "Cursus GNU/Linux : Graphe de Dépendances & Parcours"
-icon: "🗺️"
+icon: "bi-diagram-3"
+icon-tone: "cyan"
+order: 11
+step: "Linux · Guide"
+ring: 2
+prereqs:
+  - informatique/systeme-licences-et-pilotes
+adjacent:
+  - id: docker/cycle
+    why: "Prolongement naturel du parcours Linux vers la conteneurisation"
 bibliography: bibliography.bib
 categories:
   - Linux

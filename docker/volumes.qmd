@@ -1,6 +1,18 @@
 ---
 title: "Stockage et Volumes Persistants"
-icon: "💾"
+icon: "bi-hdd-stack"
+icon-tone: "orange"
+order: 42
+step: "Docker 4/7"
+ring: 4
+prereqs:
+  - docker/conteneurs
+  - linux/peripheriques-disques-et-montage
+adjacent:
+  - id: linux/inodes-horodatages-et-liens
+    why: "Montages bind et persistance des inodes entre hôte et conteneur"
+  - id: bigdata/nosql
+    why: "Persistance durable des journaux WAL et arbres LSM hors du conteneur éphémère"
 categories:
   - Docker
   - Stockage

@@ -1,6 +1,17 @@
 ---
 title: "Les 3 Flux Standard, Redirections & Pipes"
-icon: "🔀"
+icon: "bi-shuffle"
+icon-tone: "cyan"
+order: 19
+step: "Linux 3.2"
+ring: 3
+prereqs:
+  - linux/lecture-comparaison-edition-console
+adjacent:
+  - id: docker/conteneurs
+    why: "Collecte des journaux conteneurs via stdout (fd 1) et stderr (fd 2)"
+  - id: llm/mcp
+    why: "Transport stdio JSON-RPC sur les descripteurs standard d'un sous-processus"
 bibliography: bibliography.bib
 categories:
   - Linux

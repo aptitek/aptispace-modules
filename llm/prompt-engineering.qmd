@@ -1,6 +1,13 @@
 ---
 title: "Ingénierie de Prompts"
-icon: "✍️"
+icon: "bi-chat-square-quote"
+icon-tone: "magenta"
+order: 78
+step: "LLM & IA 6/9"
+ring: 5
+prereqs:
+  - llm/mémoire
+adjacent: []
 categories:
   - "LLM & IA"
   - Prompting

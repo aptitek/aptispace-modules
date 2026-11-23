@@ -1,6 +1,15 @@
 ---
 title: "Maintenance Système & Gestion des Logiciels"
-icon: "🧰"
+icon: "bi-tools"
+icon-tone: "orange"
+order: 7
+step: "Socle 7/9"
+ring: 1
+prereqs:
+  - informatique/systeme-licences-et-pilotes
+adjacent:
+  - id: docker/dockerfile
+    why: "Installation reproductible et immuable des dépendances logicielles"
 categories:
   - Informatique
   - Administration

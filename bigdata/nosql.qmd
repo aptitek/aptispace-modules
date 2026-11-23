@@ -1,6 +1,20 @@
 ---
 title: "Stockage Opérationnel NoSQL : Hachage Cohérent & Arbres LSM"
-icon: "⚡"
+icon: "bi-lightning"
+icon-tone: "orange"
+order: 85
+step: "Big Data 3/13"
+ring: 4
+prereqs:
+  - bigdata/consensus
+  - developpement/programation-objet/structures-de-donnees
+adjacent:
+  - id: architecture/memoires
+    why: "Transformation d'écritures aléatoires coûteuses en écritures séquentielles (MemTable/SSTable)"
+  - id: docker/volumes
+    why: "Persistance durable des journaux WAL et arbres LSM hors du conteneur éphémère"
+  - id: llm/mémoire
+    why: "Indexation vectorielle et bases externes pour la récupération RAG"
 bibliography: bibliography.bib
 categories:
   - Big Data

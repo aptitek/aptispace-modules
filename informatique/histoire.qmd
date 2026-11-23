@@ -1,6 +1,14 @@
 ---
 title: "Histoire de l'Informatique"
-icon: "⏳"
+icon: "bi-hourglass-split"
+icon-tone: "red"
+order: 1
+step: "Socle 1/9 · Racine"
+ring: 0
+prereqs: []
+adjacent:
+  - id: linux/architecture-gnu-linux-posix
+    why: "Filiation directe d'UNIX (1969) et du projet GNU (1983)"
 categories:
   - Informatique
   - Architecture

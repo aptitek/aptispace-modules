@@ -373,7 +373,7 @@ export function createResourceMonitorSimulator(container) {
         </div>
         <div class="lx-control-group">
           <div class="lx-control-head"><span>Load Average (1m, 5m, 15m)</span><span class="lx-control-val">${esc(p.load)}</span></div>
-          <div class="small">${state.niceVal < 0 ? "⚠️ Une valeur négative (< 0) exige sudo/root !" : "Tout utilisateur standard peut augmenter sa courtoisie (>= 0)."}</div>
+          <div class="small">${state.niceVal < 0 ? '<i class="bi bi-exclamation-triangle-fill me-1"></i>Une valeur négative (< 0) exige sudo/root !' : "Tout utilisateur standard peut augmenter sa courtoisie (>= 0)."}</div>
         </div>
       </div>
 

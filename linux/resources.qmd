@@ -1,6 +1,15 @@
 ---
 title: "Ressources, Standards Officiels & Bac à Sable TP"
-icon: "📚"
+icon: "bi-book"
+icon-tone: "cyan"
+order: 38
+step: "Linux · Ressources"
+ring: 5
+prereqs:
+  - linux/parcours-et-graphe-progression
+adjacent:
+  - id: recherche/citations
+    why: "Bibliographie normée POSIX, manpages et littérature systèmes"
 bibliography: bibliography.bib
 categories:
   - Linux

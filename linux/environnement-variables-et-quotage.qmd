@@ -1,6 +1,16 @@
 ---
 title: "Environnement du Shell, Variables & Règles de Quotage"
-icon: "🧪"
+icon: "bi-braces-asterisk"
+icon-tone: "violet"
+order: 28
+step: "Linux 6.1"
+ring: 4
+prereqs:
+  - linux/pipelines-recherche-et-regex
+  - linux/permissions-posix-et-bits-speciaux
+adjacent:
+  - id: developpement/programation-objet/syntaxes-et-entites
+    why: "Comparaison entre expansion shell Bash et évaluation stricte Python"
 bibliography: bibliography.bib
 categories:
   - Linux

@@ -1,6 +1,16 @@
 ---
 title: "Système d'Exploitation, Licences & Pilotes"
-icon: "⚙️"
+icon: "bi-gear-wide-connected"
+icon-tone: "cyan"
+order: 6
+step: "Socle 6/9"
+ring: 1
+prereqs:
+  - informatique/materiel-et-alimentation
+  - informatique/données
+adjacent:
+  - id: linux/atelier-virtualisation-installation
+    why: "Choix d'une distribution libre et pilotes invités VirtualBox"
 categories:
   - Informatique
   - "OS & Amorçage"

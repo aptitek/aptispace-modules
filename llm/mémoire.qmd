@@ -1,6 +1,16 @@
 ---
 title: "Mémoire & Fenêtre de Contexte"
-icon: "💾"
+icon: "bi-database"
+icon-tone: "magenta"
+order: 76
+step: "LLM & IA 4/9"
+ring: 5
+prereqs:
+  - llm/transformers
+  - architecture/memoires
+adjacent:
+  - id: bigdata/nosql
+    why: "Indexation vectorielle et bases externes pour la récupération RAG"
 categories:
   - "LLM & IA"
   - "Contexte & Mémoire"

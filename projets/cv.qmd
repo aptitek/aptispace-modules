@@ -1,6 +1,16 @@
 ---
 title: "CV Interactif & Portfolio"
-icon: "📄"
+icon: "bi-person-vcard"
+icon-tone: "blue"
+order: 101
+step: "Projet 1/4"
+ring: 4
+prereqs:
+  - ui-ux/composants
+  - ui-ux/disposition
+adjacent:
+  - id: infra/ci-cd
+    why: "Publication automatisée d'un portfolio statique via pipeline CI/CD"
 description: "Développement et mise en page réactive d'un CV professionnel avec composants dynamiques."
 categories:
   - Projet

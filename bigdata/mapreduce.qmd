@@ -1,6 +1,16 @@
 ---
 title: "De MapReduce à YARN & Localité des Données"
-icon: "⚙️"
+icon: "bi-diagram-3-fill"
+icon-tone: "orange"
+order: 87
+step: "Big Data 5/13"
+ring: 4
+prereqs:
+  - bigdata/hdfs
+  - linux/pipelines-recherche-et-regex
+adjacent:
+  - id: docker/conteneurs
+    why: "Allocation de conteneurs de calcul isolés sur un cluster YARN"
 bibliography: bibliography.bib
 categories:
   - Big Data

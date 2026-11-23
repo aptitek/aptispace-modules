@@ -1,6 +1,13 @@
 ---
 title: "Signaux POSIX & Contrôle de Tâches (Job Control)"
-icon: "📡"
+icon: "bi-activity"
+icon-tone: "orange"
+order: 26
+step: "Linux 5.2"
+ring: 4
+prereqs:
+  - linux/anatomie-filiation-etats-processus
+adjacent: []
 bibliography: bibliography.bib
 categories:
   - Linux

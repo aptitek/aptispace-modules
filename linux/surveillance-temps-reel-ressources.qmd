@@ -1,6 +1,16 @@
 ---
 title: "Surveillance Temps Réel, Performance & lsof"
-icon: "📊"
+icon: "bi-speedometer2"
+icon-tone: "green"
+order: 27
+step: "Linux 5.3"
+ring: 4
+prereqs:
+  - linux/signaux-posix-controle-taches
+  - architecture/memoires
+adjacent:
+  - id: bigdata/fondations
+    why: "Diagnostic des goulots CPU, RAM, I/O disque et sockets réseau"
 bibliography: bibliography.bib
 categories:
   - Linux

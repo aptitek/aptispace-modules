@@ -1,6 +1,21 @@
 ---
 title: "Sécurité des LLM & Injections"
-icon: "🛡️"
+icon: "bi-shield-exclamation"
+icon-tone: "red"
+order: 81
+step: "LLM & IA 9/9"
+ring: 5
+prereqs:
+  - llm/prompt-engineering
+  - llm/mcp
+  - informatique/mots-de-passe-et-vie-privee
+adjacent:
+  - id: linux/permissions-posix-et-bits-speciaux
+    why: "Principe du moindre privilège appliqué aux agents et outils exécutables"
+  - id: recherche/citations
+    why: "Vérification des sources contre les hallucinations bibliographiques des LLM"
+  - id: projets/django-ia
+    why: "Sécurisation des appels LLM, quotas et protection contre la prompt injection"
 categories:
   - "LLM & IA"
   - Sécurité

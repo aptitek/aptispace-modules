@@ -1,6 +1,15 @@
 ---
 title: "Codes de Retour $?, Tests [ vs [[ & Boucles"
-icon: "🔁"
+icon: "bi-arrow-repeat"
+icon-tone: "violet"
+order: 30
+step: "Linux 6.3"
+ring: 4
+prereqs:
+  - linux/scripts-executables-et-parametres
+adjacent:
+  - id: developpement/programation-objet/blocs-et-flux
+    why: "Structures conditionnelles et boucles entre Bash et Python"
 bibliography: bibliography.bib
 categories:
   - Linux

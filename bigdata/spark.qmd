@@ -1,6 +1,19 @@
 ---
 title: "Apache Spark : Lignage en Mémoire, DAG & Optimisation"
-icon: "⚡"
+icon: "bi-fire"
+icon-tone: "red"
+order: 88
+step: "Big Data 6/13"
+ring: 4
+prereqs:
+  - bigdata/mapreduce
+  - datascience/dataframe
+  - architecture/memoires
+adjacent:
+  - id: developpement/programation-objet/structures-de-donnees
+    why: "Collections distribuées PySpark (RDD, DataFrames) manipulées en Python"
+  - id: ml/modèles
+    why: "Entraînement distribué à grande échelle sur jeux de données Parquet/Spark"
 bibliography: bibliography.bib
 categories:
   - Big Data

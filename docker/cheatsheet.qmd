@@ -1,6 +1,15 @@
 ---
 title: "Aide-Mémoire Docker"
-icon: "⚡"
+icon: "bi-lightning-charge-fill"
+icon-tone: "yellow"
+order: 45
+step: "Docker 7/7 · Mémo"
+ring: 5
+prereqs:
+  - docker/compose
+adjacent:
+  - id: linux/cheatsheet
+    why: "Aide-mémoire complémentaire pour les commandes conteneurs"
 categories:
   - Docker
   - Conteneurisation

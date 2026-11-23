@@ -1,6 +1,15 @@
 ---
 title: "Permissions POSIX, umask & Bits Spéciaux"
-icon: "🔐"
+icon: "bi-shield-lock"
+icon-tone: "red"
+order: 22
+step: "Linux 4.2"
+ring: 3
+prereqs:
+  - linux/utilisateurs-groupes-identite
+adjacent:
+  - id: llm/sécurité
+    why: "Principe du moindre privilège appliqué aux agents et outils exécutables"
 bibliography: bibliography.bib
 categories:
   - Linux

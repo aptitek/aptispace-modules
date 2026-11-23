@@ -1,6 +1,19 @@
 ---
 title: "Bases et Représentation de la Donnée"
-icon: "🗄️"
+icon: "bi-file-binary"
+icon-tone: "red"
+order: 3
+step: "Socle 3/9"
+ring: 1
+prereqs:
+  - informatique/information
+adjacent:
+  - id: linux/cycle-de-vie-fichiers-globbing
+    why: "Signatures binaires (magic bytes) inspectées par la commande file"
+  - id: datascience/colonnaire
+    why: "Encodage binaire compact des types analytiques en mémoire"
+  - id: recherche/gestionnaires
+    why: "Structuration de métadonnées ouvertes BibTeX et JSON CSL"
 categories:
   - Informatique
   - "Binaire & Encodage"

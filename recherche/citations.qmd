@@ -1,6 +1,17 @@
 ---
 title: "L'Art de la Citation & Styles CSL"
-icon: "🖋️"
+icon: "bi-quote"
+icon-tone: "yellow"
+order: 99
+step: "Recherche 4/5"
+ring: 4
+prereqs:
+  - recherche/gestionnaires
+adjacent:
+  - id: linux/resources
+    why: "Bibliographie normée POSIX, manpages et littérature systèmes"
+  - id: llm/sécurité
+    why: "Vérification des sources contre les hallucinations bibliographiques des LLM"
 categories:
   - Recherche
   - Méthodologie

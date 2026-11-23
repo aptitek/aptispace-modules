@@ -1,6 +1,16 @@
 ---
 title: "Archives tar & Gestionnaires de Paquets Multi-Distributions"
-icon: "📦"
+icon: "bi-box2"
+icon-tone: "orange"
+order: 32
+step: "Linux 7.2"
+ring: 4
+prereqs:
+  - linux/peripheriques-disques-et-montage
+  - informatique/maintenance-et-logiciels
+adjacent:
+  - id: informatique/information
+    why: "Compression sans perte gzip, xz et zstd issue de l'entropie de Shannon"
 bibliography: bibliography.bib
 categories:
   - Linux

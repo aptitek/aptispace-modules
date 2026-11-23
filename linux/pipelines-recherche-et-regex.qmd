@@ -1,6 +1,17 @@
 ---
 title: "Pipelines de Données, Recherche find & Expressions Régulières"
-icon: "🔎"
+icon: "bi-funnel"
+icon-tone: "cyan"
+order: 20
+step: "Linux 3.3"
+ring: 3
+prereqs:
+  - linux/flux-standard-redirections-pipes
+adjacent:
+  - id: datascience/dataframe
+    why: "Équivalence entre filtres/agrégations UNIX (cut, sort, uniq) et DataFrames"
+  - id: llm/nlp
+    why: "Prétraitement de corpus textuels et expressions régulières avant tokenisation"
 bibliography: bibliography.bib
 categories:
   - Linux

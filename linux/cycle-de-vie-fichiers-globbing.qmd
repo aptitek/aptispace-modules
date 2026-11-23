@@ -1,6 +1,15 @@
 ---
 title: "Cycle de Vie des Fichiers & Jokers (Globbing)"
-icon: "🗂️"
+icon: "bi-files"
+icon-tone: "cyan"
+order: 16
+step: "Linux 2.2"
+ring: 3
+prereqs:
+  - linux/arborescence-fhs-navigation
+adjacent:
+  - id: informatique/données
+    why: "Signatures binaires (magic bytes) inspectées par la commande file"
 bibliography: bibliography.bib
 categories:
   - Linux

@@ -1,6 +1,13 @@
 ---
 title: "Typographie & Hiérarchie Visuelle"
-icon: "🔤"
+icon: "bi-fonts"
+icon-tone: "blue"
+order: 56
+step: "UI/UX 3/7"
+ring: 3
+prereqs:
+  - ui-ux/principes
+adjacent: []
 categories:
   - UI/UX Design
   - Design System

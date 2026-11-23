@@ -1,6 +1,15 @@
 ---
 title: "Synthèse & Fiche Récapitulative"
-icon: "📋"
+icon: "bi-card-checklist"
+icon-tone: "yellow"
+order: 53
+step: "Python/POO 7/7 · Mémo"
+ring: 4
+prereqs:
+  - developpement/programation-objet/design-patterns-et-anti-patterns
+adjacent:
+  - id: developpement/django/resources
+    why: "Passage des fondations POO Python à l'écosystème web Django"
 categories:
   - POO
   - Développement

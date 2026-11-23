@@ -1,6 +1,17 @@
 ---
 title: "Grammaire & Entités de Code"
-icon: "🧱"
+icon: "bi-code-slash"
+icon-tone: "violet"
+order: 47
+step: "Python/POO 1/7"
+ring: 2
+prereqs:
+  - informatique/données
+adjacent:
+  - id: linux/grammaire-commandes-et-manuel
+    why: "Analyse lexicale des arguments CLI (sys.argv / argparse)"
+  - id: linux/environnement-variables-et-quotage
+    why: "Comparaison entre expansion shell Bash et évaluation stricte Python"
 categories:
   - POO
   - "Syntaxe & Grammaire"

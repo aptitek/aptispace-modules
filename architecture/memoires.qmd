@@ -1,6 +1,20 @@
 ---
 title: "Hiérarchie des Mémoires"
-icon: "🧠"
+icon: "bi-memory"
+icon-tone: "red"
+order: 10
+step: "Matériel 1/1"
+ring: 2
+prereqs:
+  - informatique/materiel-et-alimentation
+  - informatique/données
+adjacent:
+  - id: ml/gradient
+    why: "Calcul matriciel vectorisé et bande passante mémoire lors de la rétropropagation"
+  - id: llm/transformers
+    why: "Coût quadratique O(N²) de la matrice d'attention en mémoire vive/VRAM"
+  - id: bigdata/nosql
+    why: "Transformation d'écritures aléatoires coûteuses en écritures séquentielles (MemTable/SSTable)"
 categories:
   - Architecture
   - Matériel

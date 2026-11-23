@@ -1,6 +1,18 @@
 ---
 title: "Navigation Sécurisée, Mises à Jour & Sauvegardes"
-icon: "🛡️"
+icon: "bi-shield-check"
+icon-tone: "green"
+order: 9
+step: "Socle 9/9"
+ring: 1
+prereqs:
+  - informatique/maintenance-et-logiciels
+  - informatique/mots-de-passe-et-vie-privee
+adjacent:
+  - id: linux/peripheriques-disques-et-montage
+    why: "Stratégie de sauvegarde 3-2-1, disques externes et redondance"
+  - id: bigdata/hdfs
+    why: "Réplication automatique et tolérance aux pannes matérielles"
 categories:
   - Informatique
   - Sécurité

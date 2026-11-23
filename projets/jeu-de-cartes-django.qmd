@@ -1,6 +1,17 @@
 ---
 title: "Plateforme de Jeu de Cartes (Django & Infra)"
-icon: "🃏"
+icon: "bi-suit-spade-fill"
+icon-tone: "orange"
+order: 103
+step: "Projet 3/4"
+ring: 5
+prereqs:
+  - developpement/django/architecture-mvt
+  - docker/compose
+  - infra/ci-cd
+adjacent:
+  - id: ui-ux/composants
+    why: "Interface réactive de plateau de jeu assemblée en composants atomiques"
 description: "Conception, modélisation ORM, développement UI/UX et conteneurisation Docker d'un jeu de cartes web complet."
 categories:
   - Projet

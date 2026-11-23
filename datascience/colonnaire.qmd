@@ -1,6 +1,16 @@
 ---
 title: "Stockage Colonnaire"
-icon: "📊"
+icon: "bi-bar-chart-steps"
+icon-tone: "cyan"
+order: 66
+step: "Data Science 3/4"
+ring: 3
+prereqs:
+  - datascience/dataframe
+  - architecture/memoires
+adjacent:
+  - id: informatique/données
+    why: "Encodage binaire compact des types analytiques en mémoire"
 categories:
   - Data Science
   - Stockage

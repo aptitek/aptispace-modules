@@ -1,6 +1,18 @@
 ---
 title: "Architecture Transformer & Attention"
-icon: "⚡"
+icon: "bi-stars"
+icon-tone: "magenta"
+order: 75
+step: "LLM & IA 3/9"
+ring: 4
+prereqs:
+  - llm/nlp
+  - ml/gradient
+adjacent:
+  - id: architecture/memoires
+    why: "Coût quadratique O(N²) de la matrice d'attention en mémoire vive/VRAM"
+  - id: recherche/moteurs
+    why: "Veille scientifique sur arXiv autour des publications fondatrices en IA"
 categories:
   - "LLM & IA"
   - Transformers

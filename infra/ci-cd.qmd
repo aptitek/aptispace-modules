@@ -1,7 +1,23 @@
 ---
 title: "Intégration et Déploiement Continus (CI/CD)"
+icon: "bi-rocket-takeoff"
+icon-tone: "orange"
+order: 46
+step: "Infra 1/1"
+ring: 5
+prereqs:
+  - linux/codes-retour-tests-et-boucles
+  - docker/compose
+adjacent:
+  - id: linux/lecture-comparaison-edition-console
+    why: "Lecture de patchs unifiés diff -u au cœur des revues de code Git"
+  - id: developpement/programation-objet/principes-et-bonnes-pratiques
+    why: "Vérification automatisée des tests, du typage et de la qualité de code"
+  - id: bigdata/orchestration-gouvernance
+    why: "Tests automatisés de contrats de données et déploiement de pipelines"
+  - id: projets/cv
+    why: "Publication automatisée d'un portfolio statique via pipeline CI/CD"
 subtitle: "Automatiser les vérifications et le déploiement de vos projets"
-icon: "🚀"
 categories:
   - DevOps
   - CI/CD

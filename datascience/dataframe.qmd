@@ -1,6 +1,22 @@
 ---
 title: "Manipulation de DataFrames"
-icon: "📈"
+icon: "bi-table"
+icon-tone: "green"
+order: 65
+step: "Data Science 2/4"
+ring: 3
+prereqs:
+  - datascience/intro-datascience
+  - developpement/programation-objet/structures-de-donnees
+adjacent:
+  - id: linux/pipelines-recherche-et-regex
+    why: "Équivalence entre filtres/agrégations UNIX (cut, sort, uniq) et DataFrames"
+  - id: developpement/django/architecture-mvt
+    why: "Partage de l'écosystème Python entre ORM Django et analyse pandas/Polars"
+  - id: bigdata/medaillon
+    why: "Consommation des tables Gold propres dans les notebooks Data Science & BI"
+  - id: projets/django-ia
+    why: "Intégration de pipelines Python d'analyse et d'inférence dans un backend web"
 categories:
   - Data Science
   - DataFrames

@@ -1,6 +1,15 @@
 ---
 title: "Configuration Réseau, Diagnostic iproute2 & Accès SSH"
-icon: "🌐"
+icon: "bi-router"
+icon-tone: "blue"
+order: 34
+step: "Linux 8.1"
+ring: 5
+prereqs:
+  - linux/demarrage-systemd-et-cron
+adjacent:
+  - id: informatique/mots-de-passe-et-vie-privee
+    why: "Remplacement des mots de passe par clés asymétriques Ed25519"
 bibliography: bibliography.bib
 categories:
   - Linux

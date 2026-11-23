@@ -1,6 +1,15 @@
 ---
 title: "Patrons de Conception & Anti-Patterns"
-icon: "🏗️"
+icon: "bi-puzzle"
+icon-tone: "violet"
+order: 52
+step: "Python/POO 6/7"
+ring: 3
+prereqs:
+  - developpement/programation-objet/principes-et-bonnes-pratiques
+adjacent:
+  - id: ui-ux/composants
+    why: "Composition modulaire et découplage Observateur / État dans l'interface"
 categories:
   - POO
   - Design Patterns

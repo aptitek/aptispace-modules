@@ -1,6 +1,22 @@
 ---
 title: "Introduction à la Science des Données"
-icon: "📊"
+icon: "bi-compass"
+icon-tone: "green"
+order: 64
+step: "Data Science 1/4"
+ring: 2
+prereqs:
+  - maths/statistiques
+  - developpement/programation-objet/syntaxes-et-entites
+adjacent:
+  - id: docker/dockerfile
+    why: "Environnements Jupyter et Python reproductibles par image Docker"
+  - id: ui-ux/principes
+    why: "Clarté cognitive dans la restitution visuelle de données"
+  - id: outils/ia/ia
+    why: "Notebooks interactifs Jupyter et assistants Python pour l'exploration"
+  - id: bigdata/medaillon
+    why: "Du cycle exploratoire Data Detective à l'industrialisation Bronze/Silver/Gold"
 categories:
   - Data Science
   - Cycle de Vie

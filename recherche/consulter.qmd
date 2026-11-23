@@ -1,6 +1,13 @@
 ---
 title: "Accès & Lecture Critique"
-icon: "📖"
+icon: "bi-eyeglasses"
+icon-tone: "yellow"
+order: 97
+step: "Recherche 2/5"
+ring: 3
+prereqs:
+  - recherche/moteurs
+adjacent: []
 categories:
   - Recherche
   - Méthodologie

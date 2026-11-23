@@ -1,6 +1,15 @@
 ---
 title: "Matériel, Carte Mère & Alimentation"
-icon: "🖥️"
+icon: "bi-motherboard"
+icon-tone: "red"
+order: 4
+step: "Socle 4/9"
+ring: 1
+prereqs:
+  - informatique/histoire
+adjacent:
+  - id: linux/peripheriques-disques-et-montage
+    why: "Détection des bus PCIe/NVMe par le noyau Linux (lspci, lsblk)"
 categories:
   - Informatique
   - Matériel

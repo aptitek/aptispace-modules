@@ -1,6 +1,13 @@
 ---
 title: "Clavier, Modificateurs & Raccourcis"
-icon: "⌨️"
+icon: "bi-keyboard"
+icon-tone: "blue"
+order: 5
+step: "Socle 5/9"
+ring: 1
+prereqs:
+  - informatique/materiel-et-alimentation
+adjacent: []
 categories:
   - Informatique
   - Matériel

@@ -1,6 +1,15 @@
 ---
 title: "Séquence de Boot, Démons systemd & Planification cron"
-icon: "🚀"
+icon: "bi-power"
+icon-tone: "green"
+order: 33
+step: "Linux 7.3"
+ring: 4
+prereqs:
+  - linux/archives-et-gestionnaires-paquets
+adjacent:
+  - id: bigdata/orchestration-gouvernance
+    why: "De la planification horaire cron aux graphes DAG Airflow/Dagster"
 bibliography: bibliography.bib
 categories:
   - Linux

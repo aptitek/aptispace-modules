@@ -1,6 +1,19 @@
 ---
 title: "Principes & Qualité du Code"
-icon: "🧹"
+icon: "bi-check2-circle"
+icon-tone: "green"
+order: 51
+step: "Python/POO 5/7"
+ring: 3
+prereqs:
+  - developpement/programation-objet/classes-et-instances
+adjacent:
+  - id: infra/ci-cd
+    why: "Vérification automatisée des tests, du typage et de la qualité de code"
+  - id: ui-ux/tokens
+    why: "Source unique de vérité (DRY) partagée entre code et Design Tokens"
+  - id: llm/autocompletion
+    why: "Esprit critique et garde-fous qualité face au code généré par IA"
 categories:
   - POO
   - SOLID

@@ -1,6 +1,16 @@
 ---
 title: "Terminal, Console, TTY & Shell"
-icon: "💻"
+icon: "bi-terminal"
+icon-tone: "cyan"
+order: 13
+step: "Linux 1.2"
+ring: 2
+prereqs:
+  - linux/architecture-gnu-linux-posix
+  - informatique/clavier-et-raccourcis
+adjacent:
+  - id: docker/conteneurs
+    why: "Allocation d'un pseudo-terminal interactif avec docker exec -it"
 bibliography: bibliography.bib
 categories:
   - Linux

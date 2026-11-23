@@ -1,6 +1,15 @@
 ---
 title: "Structures de Données"
-icon: "🏷️"
+icon: "bi-collection"
+icon-tone: "violet"
+order: 49
+step: "Python/POO 3/7"
+ring: 2
+prereqs:
+  - developpement/programation-objet/blocs-et-flux
+adjacent:
+  - id: bigdata/spark
+    why: "Collections distribuées PySpark (RDD, DataFrames) manipulées en Python"
 categories:
   - POO
   - Structures de Données

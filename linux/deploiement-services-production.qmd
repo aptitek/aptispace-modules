@@ -1,6 +1,19 @@
 ---
 title: "Mise en Production d'un Service (Synthèse Pratique)"
-icon: "🏗️"
+icon: "bi-server"
+icon-tone: "green"
+order: 36
+step: "Linux 8.3"
+ring: 5
+prereqs:
+  - linux/observabilite-journaux-et-audit
+adjacent:
+  - id: docker/reseaux
+    why: "Isolation réseau interne entre reverse-proxy web et base de données"
+  - id: docker/compose
+    why: "Alternative conteneurisée multi-services (Nginx + App + Base de données)"
+  - id: developpement/django/architecture-mvt
+    why: "Mise en production d'une application web derrière un reverse-proxy Nginx"
 bibliography: bibliography.bib
 categories:
   - Linux

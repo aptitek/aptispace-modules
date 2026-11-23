@@ -1,6 +1,13 @@
 ---
 title: "Ressources & Guides Mémo"
-icon: "📚"
+icon: "bi-book-half"
+icon-tone: "yellow"
+order: 100
+step: "Recherche 5/5 · Ressources"
+ring: 4
+prereqs:
+  - recherche/citations
+adjacent: []
 categories:
   - Recherche
   - Méthodologie

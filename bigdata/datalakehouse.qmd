@@ -1,6 +1,14 @@
 ---
 title: "Data Lakehouse & Formats de Table Ouverts"
-icon: "🏛️"
+icon: "bi-bank"
+icon-tone: "orange"
+order: 91
+step: "Big Data 9/13"
+ring: 5
+prereqs:
+  - bigdata/datawarehouse
+  - bigdata/consensus
+adjacent: []
 bibliography: bibliography.bib
 categories:
   - Big Data

@@ -119,7 +119,7 @@ export function createStorageMountSimulator(container) {
             <span class="lx-pill" data-tone="${isInodeFull ? "danger" : "ok"}">${isInodeFull ? "0 inode restant !" : "Inodes sains"}</span>
           </div>
           <div class="lx-bar-track"><div class="lx-bar-fill" data-tone="${isInodeFull ? "danger" : "cyan"}" data-lx-fill="${inodePct}"></div></div>
-          <div class="lx-card-body">${writeError ? (isInodeFull ? "🚨 touch échoue avec « No space left on device » alors que 62 % des Go sont libres : plus aucun inode libre !" : "🚨 Disque plein en octets : localisez le dossier volumineux avec du -sh /var/*.") : "✅ Espace blocs et quota d'inodes tous deux disponibles."}</div>
+          <div class="lx-card-body">${writeError ? (isInodeFull ? '<i class="bi bi-exclamation-octagon-fill me-1"></i>touch échoue avec « No space left on device » alors que 62 % des Go sont libres : plus aucun inode libre !' : '<i class="bi bi-exclamation-octagon-fill me-1"></i>Disque plein en octets : localisez le dossier volumineux avec du -sh /var/*.') : '<i class="bi bi-check-circle-fill me-1"></i>Espace blocs et quota d\'inodes tous deux disponibles.'}</div>
         </div>
       </div>
     `;
@@ -819,8 +819,8 @@ export function createVmNetworkSetupSimulator(container) {
         <div class="lx-console-line" data-stream="prompt">$ ${esc(m.sshCmd)}</div>
         ${
           state.nmFixed
-            ? `<div class="lx-console-line" data-stream="ok">✓ /etc/NetworkManager/NetworkManager.conf contient [keyfile] unmanaged-devices=none → interface Ethernet gérée automatiquement !</div>`
-            : `<div class="lx-console-line" data-stream="danger">⚠️ Symptôme classique sous VM (ex. elementary OS) : l'interface Ethernet apparaît « non gérée » (unmanaged) tant que [keyfile] unmanaged-devices=none n'est pas actif dans /etc/NetworkManager/NetworkManager.conf !</div>`
+            ? `<div class="lx-console-line" data-stream="ok"><i class="bi bi-check-circle-fill me-1"></i>/etc/NetworkManager/NetworkManager.conf contient [keyfile] unmanaged-devices=none → interface Ethernet gérée automatiquement !</div>`
+            : `<div class="lx-console-line" data-stream="danger"><i class="bi bi-exclamation-triangle-fill me-1"></i>Symptôme classique sous VM (ex. elementary OS) : l'interface Ethernet apparaît « non gérée » (unmanaged) tant que [keyfile] unmanaged-devices=none n'est pas actif dans /etc/NetworkManager/NetworkManager.conf !</div>`
         }
       </div>
     `;

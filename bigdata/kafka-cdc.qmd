@@ -1,6 +1,20 @@
 ---
 title: "Journaux d'Événements : Apache Kafka, CDC & Contrats de Schéma"
-icon: "📡"
+icon: "bi-broadcast"
+icon-tone: "cyan"
+order: 93
+step: "Big Data 11/13"
+ring: 5
+prereqs:
+  - bigdata/consensus
+  - linux/flux-standard-redirections-pipes
+adjacent:
+  - id: linux/observabilite-journaux-et-audit
+    why: "Collecte centralisée de journaux d'événements structurés"
+  - id: docker/compose
+    why: "Déploiement local d'un cluster Kafka + Schema Registry + Connect"
+  - id: developpement/django/architecture-mvt
+    why: "Capture de changements (CDC) depuis la base transactionnelle d'une app web"
 bibliography: bibliography.bib
 categories:
   - Big Data

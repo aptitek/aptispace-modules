@@ -1,6 +1,15 @@
 ---
 title: "Principes Fondamentaux de l'UX"
-icon: "💡"
+icon: "bi-lightbulb"
+icon-tone: "blue"
+order: 54
+step: "UI/UX 1/7"
+ring: 2
+prereqs:
+  - informatique/clavier-et-raccourcis
+adjacent:
+  - id: datascience/intro-datascience
+    why: "Clarté cognitive dans la restitution visuelle de données"
 categories:
   - UI/UX Design
   - Ergonomie

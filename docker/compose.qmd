@@ -1,6 +1,21 @@
 ---
 title: "Orchestration avec Docker Compose"
-icon: "🐙"
+icon: "bi-boxes"
+icon-tone: "orange"
+order: 44
+step: "Docker 6/7"
+ring: 4
+prereqs:
+  - docker/dockerfile
+  - docker/volumes
+  - docker/reseaux
+adjacent:
+  - id: linux/deploiement-services-production
+    why: "Alternative conteneurisée multi-services (Nginx + App + Base de données)"
+  - id: developpement/django/architecture-mvt
+    why: "Pile locale complète Django + PostgreSQL + Redis en un fichier YAML"
+  - id: bigdata/kafka-cdc
+    why: "Déploiement local d'un cluster Kafka + Schema Registry + Connect"
 categories:
   - Docker
   - Docker Compose

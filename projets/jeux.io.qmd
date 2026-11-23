@@ -1,6 +1,17 @@
 ---
 title: "Architecture d'un Jeu Multi-Joueurs"
-icon: "🎮"
+icon: "bi-controller"
+icon-tone: "violet"
+order: 102
+step: "Projet 2/4"
+ring: 5
+prereqs:
+  - developpement/programation-objet/design-patterns-et-anti-patterns
+  - ui-ux/principes
+  - linux/reseau-diagnostic-et-ssh
+adjacent:
+  - id: bigdata/fondations
+    why: "Synchronisation d'état distribué, latence réseau et autorité serveur"
 description: "Conception et sécurisation des boucles de communication temps réel pour jeux web multi-joueurs."
 categories:
   - Projet

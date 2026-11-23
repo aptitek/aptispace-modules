@@ -1,6 +1,18 @@
 ---
 title: "Utilisateurs, Groupes & Fichiers d'Identité"
-icon: "👥"
+icon: "bi-people"
+icon-tone: "blue"
+order: 21
+step: "Linux 4.1"
+ring: 3
+prereqs:
+  - linux/inodes-horodatages-et-liens
+  - linux/pipelines-recherche-et-regex
+adjacent:
+  - id: informatique/mots-de-passe-et-vie-privee
+    why: "Empreintes salées dans /etc/shadow et séparation des comptes"
+  - id: docker/dockerfile
+    why: "Exécution non-root sécurisée (directive USER 1000:1000)"
 bibliography: bibliography.bib
 categories:
   - Linux

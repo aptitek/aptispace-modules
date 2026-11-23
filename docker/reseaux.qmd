@@ -1,6 +1,16 @@
 ---
 title: "Réseaux et Communication Docker"
-icon: "🌐"
+icon: "bi-hdd-network"
+icon-tone: "blue"
+order: 43
+step: "Docker 5/7"
+ring: 4
+prereqs:
+  - docker/conteneurs
+  - linux/reseau-diagnostic-et-ssh
+adjacent:
+  - id: linux/deploiement-services-production
+    why: "Isolation réseau interne entre reverse-proxy web et base de données"
 categories:
   - Docker
   - Réseau

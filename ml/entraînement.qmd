@@ -1,6 +1,14 @@
 ---
 title: "Entraînement & Fonction de Perte"
-icon: "🎯"
+icon: "bi-bullseye"
+icon-tone: "red"
+order: 69
+step: "ML 2/5"
+ring: 3
+prereqs:
+  - ml/modèles
+  - informatique/information
+adjacent: []
 categories:
   - Machine Learning
   - Fonction de Perte

@@ -1,6 +1,14 @@
 ---
 title: "Autoencodeurs & VAE"
-icon: "🌌"
+icon: "bi-soundwave"
+icon-tone: "magenta"
+order: 73
+step: "LLM & IA 1/9"
+ring: 4
+prereqs:
+  - ml/régularisation
+  - informatique/information
+adjacent: []
 bibliography: bibliography.bib
 categories:
   - "LLM & IA"

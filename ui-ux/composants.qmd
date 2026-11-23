@@ -1,7 +1,18 @@
 ---
 title: "Composants & Design Atomique"
+icon: "bi-columns-gap"
+icon-tone: "blue"
+order: 60
+step: "UI/UX 7/7"
+ring: 4
+prereqs:
+  - ui-ux/tokens
+adjacent:
+  - id: developpement/programation-objet/design-patterns-et-anti-patterns
+    why: "Composition modulaire et découplage Observateur / État dans l'interface"
+  - id: projets/jeu-de-cartes-django
+    why: "Interface réactive de plateau de jeu assemblée en composants atomiques"
 subtitle: "De l'atome à la page : structurer l'interface"
-icon: "⚛️"
 categories:
   - UI/UX Design
   - Design System

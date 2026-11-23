@@ -1,6 +1,25 @@
 ---
 title: "Django & l'Architecture MVT"
-icon: "🐍"
+icon: "bi-globe2"
+icon-tone: "violet"
+order: 61
+step: "Django 1/2"
+ring: 4
+prereqs:
+  - developpement/programation-objet/classes-et-instances
+  - developpement/programation-objet/design-patterns-et-anti-patterns
+  - ui-ux/composants
+adjacent:
+  - id: linux/deploiement-services-production
+    why: "Mise en production d'une application web derrière un reverse-proxy Nginx"
+  - id: docker/dockerfile
+    why: "Empaquetage reproductible d'une application Python/Django"
+  - id: docker/compose
+    why: "Pile locale complète Django + PostgreSQL + Redis en un fichier YAML"
+  - id: datascience/dataframe
+    why: "Partage de l'écosystème Python entre ORM Django et analyse pandas/Polars"
+  - id: bigdata/kafka-cdc
+    why: "Capture de changements (CDC) depuis la base transactionnelle d'une app web"
 categories:
   - Django
   - Python

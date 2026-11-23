@@ -1,6 +1,14 @@
 ---
 title: "Palettes & Harmonies de Couleurs"
-icon: "🎨"
+icon: "bi-palette"
+icon-tone: "magenta"
+order: 55
+step: "UI/UX 2/7"
+ring: 2
+prereqs:
+  - ui-ux/principes
+  - informatique/données
+adjacent: []
 categories:
   - UI/UX Design
   - Design System

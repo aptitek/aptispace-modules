@@ -1,6 +1,28 @@
 ---
 title: "Gestion des Conteneurs"
-icon: "📦"
+icon: "bi-box-seam"
+icon-tone: "orange"
+order: 40
+step: "Docker 2/7"
+ring: 3
+prereqs:
+  - docker/cycle
+  - linux/signaux-posix-controle-taches
+adjacent:
+  - id: linux/architecture-gnu-linux-posix
+    why: "Appels système Linux namespaces et cgroups d'isolation"
+  - id: linux/terminal-console-tty-shell
+    why: "Allocation d'un pseudo-terminal interactif avec docker exec -it"
+  - id: linux/flux-standard-redirections-pipes
+    why: "Collecte des journaux conteneurs via stdout (fd 1) et stderr (fd 2)"
+  - id: linux/administration-comptes-et-sudo
+    why: "Impact sécurité de l'appartenance au groupe docker vs sudo"
+  - id: linux/anatomie-filiation-etats-processus
+    why: "Un conteneur n'est qu'un arbre de processus isolé (PID 1 du namespace)"
+  - id: llm/mcp
+    why: "Exécution confinée des serveurs MCP et outils d'agents en conteneurs"
+  - id: bigdata/mapreduce
+    why: "Allocation de conteneurs de calcul isolés sur un cluster YARN"
 categories:
   - Docker
   - Conteneurisation

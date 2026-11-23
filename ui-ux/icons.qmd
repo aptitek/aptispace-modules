@@ -1,6 +1,13 @@
 ---
 title: "Iconographie & Métaphores Visuelles"
-icon: "🔣"
+icon: "bi-bounding-box-circles"
+icon-tone: "cyan"
+order: 57
+step: "UI/UX 4/7"
+ring: 3
+prereqs:
+  - ui-ux/principes
+adjacent: []
 categories:
   - UI/UX Design
   - Design System

@@ -1,6 +1,16 @@
 ---
 title: "Traitement du Langage Naturel (NLP)"
-icon: "📖"
+icon: "bi-chat-left-text"
+icon-tone: "magenta"
+order: 74
+step: "LLM & IA 2/9"
+ring: 4
+prereqs:
+  - ml/modèles
+  - informatique/données
+adjacent:
+  - id: linux/pipelines-recherche-et-regex
+    why: "Prétraitement de corpus textuels et expressions régulières avant tokenisation"
 categories:
   - "LLM & IA"
   - NLP

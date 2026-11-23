@@ -1,6 +1,21 @@
 ---
 title: "Fondations : Théorème CAP, Délais Réseau & Cohérence"
-icon: "🌐"
+icon: "bi-globe"
+icon-tone: "orange"
+order: 83
+step: "Big Data 1/13"
+ring: 3
+prereqs:
+  - architecture/memoires
+  - linux/reseau-diagnostic-et-ssh
+  - datascience/intro-datascience
+adjacent:
+  - id: linux/surveillance-temps-reel-ressources
+    why: "Diagnostic des goulots CPU, RAM, I/O disque et sockets réseau"
+  - id: maths/statistiques
+    why: "Lecture des centiles de latence (p50, p95, p99) dans les systèmes distribués"
+  - id: projets/jeux.io
+    why: "Synchronisation d'état distribué, latence réseau et autorité serveur"
 bibliography: bibliography.bib
 categories:
   - Big Data

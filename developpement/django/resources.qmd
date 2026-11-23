@@ -1,6 +1,15 @@
 ---
 title: "Ressources et Téléchargements"
-icon: "📁"
+icon: "bi-folder2-open"
+icon-tone: "yellow"
+order: 62
+step: "Django 2/2 · Ressources"
+ring: 4
+prereqs:
+  - developpement/django/architecture-mvt
+adjacent:
+  - id: developpement/programation-objet/resources
+    why: "Passage des fondations POO Python à l'écosystème web Django"
 categories:
   - Django
   - Python

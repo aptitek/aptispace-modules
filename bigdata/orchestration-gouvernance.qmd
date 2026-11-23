@@ -1,6 +1,19 @@
 ---
 title: "Orchestration DAG, Patron WAP & Gouvernance RGPD"
-icon: "🛡️"
+icon: "bi-shield-shaded"
+icon-tone: "green"
+order: 95
+step: "Big Data 13/13"
+ring: 5
+prereqs:
+  - bigdata/medaillon
+  - bigdata/streaming
+  - informatique/mots-de-passe-et-vie-privee
+adjacent:
+  - id: linux/demarrage-systemd-et-cron
+    why: "De la planification horaire cron aux graphes DAG Airflow/Dagster"
+  - id: infra/ci-cd
+    why: "Tests automatisés de contrats de données et déploiement de pipelines"
 bibliography: bibliography.bib
 categories:
   - Big Data

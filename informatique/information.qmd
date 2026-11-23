@@ -1,6 +1,15 @@
 ---
 title: "Théorie de l'Information"
-icon: "📡"
+icon: "bi-broadcast-pin"
+icon-tone: "cyan"
+order: 2
+step: "Socle 2/9"
+ring: 1
+prereqs:
+  - informatique/histoire
+adjacent:
+  - id: linux/archives-et-gestionnaires-paquets
+    why: "Compression sans perte gzip, xz et zstd issue de l'entropie de Shannon"
 categories:
   - Informatique
   - Théorie de l'Information

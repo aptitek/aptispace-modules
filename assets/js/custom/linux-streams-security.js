@@ -315,11 +315,11 @@ export function createFdStreamRouterSimulator(container) {
 
       <div class="lx-grid-2">
         <div class="lx-console">
-          <div class="lx-console-line" data-stream="prompt">📺 Sortie visible à l'écran :</div>
+          <div class="lx-console-line" data-stream="prompt"><i class="bi bi-display me-1"></i>Sortie visible à l'écran :</div>
           ${c.screenLines.map((l) => `<div class="lx-console-line" data-stream="${l.s}">${esc(l.t)}</div>`).join("")}
         </div>
         <div class="lx-console">
-          <div class="lx-console-line" data-stream="prompt">💾 Fichiers disque / Périphériques :</div>
+          <div class="lx-console-line" data-stream="prompt"><i class="bi bi-hdd-fill me-1"></i>Fichiers disque / Périphériques :</div>
           ${c.fileLines.length ? c.fileLines.map((l) => `<div class="lx-console-line" data-stream="${l.s}">${esc(l.t)}</div>`).join("") : '<div class="lx-console-line" data-stream="muted">(Aucun fichier écrit sur le disque)</div>'}
         </div>
       </div>
@@ -511,7 +511,7 @@ export function createTextPipelineRegexSimulator(container) {
 
       <div class="lx-grid-2">
         <div class="lx-console">
-          <div class="lx-console-line" data-stream="prompt">📄 Entrée access.log (surlignage grep -E en direct) :</div>
+          <div class="lx-console-line" data-stream="prompt"><i class="bi bi-file-earmark-text me-1"></i>Entrée access.log (surlignage grep -E en direct) :</div>
           ${accessLog
             .map((line) => {
               const matched = !rxErr && (!rx || rx.test(line));
@@ -528,7 +528,7 @@ export function createTextPipelineRegexSimulator(container) {
           }
           ${
             trapActive
-              ? `<div class="lx-console-line" data-stream="danger">⚠️ Piège : uniq ne fusionne QUE les lignes identiques adjacentes ! 192.168.1.10 et 10.0.0.42 apparaissent plusieurs fois car sort a été omis.</div>`
+              ? `<div class="lx-console-line" data-stream="danger"><i class="bi bi-exclamation-triangle-fill me-1"></i>Piège : uniq ne fusionne QUE les lignes identiques adjacentes ! 192.168.1.10 et 10.0.0.42 apparaissent plusieurs fois car sort a été omis.</div>`
               : ""
           }
         </div>
@@ -966,7 +966,7 @@ export function createSudoDelegationSimulator(container) {
             <div>Commande : <code>sudo usermod ${appendOk ? "-a -G" : "-G"} docker student</code></div>
             <div class="mt-1"><strong>Groupes AVANT :</strong> ${groupsBefore.map((g) => `<span class="lx-pill" data-tone="cyan">${esc(g)}</span>`).join(" ")}</div>
             <div class="mt-1"><strong>Groupes APRÈS :</strong> ${groupsAfter.map((g) => `<span class="lx-pill" data-tone="${appendOk ? "ok" : "danger"}">${esc(g)}</span>`).join(" ")}</div>
-            <div class="mt-1">${appendOk ? "✅ L'option -a (--append) AJOUTE docker sans toucher aux groupes existants." : "🚨 CATASTROPHE : sans -a, -G ÉCRASE la liste des groupes secondaires ! student vient de perdre son droit d'administration sudo/wheel !"}</div>
+            <div class="mt-1">${appendOk ? '<i class="bi bi-check-circle-fill me-1"></i>L\'option -a (--append) AJOUTE docker sans toucher aux groupes existants.' : '<i class="bi bi-exclamation-octagon-fill me-1"></i>CATASTROPHE : sans -a, -G ÉCRASE la liste des groupes secondaires ! student vient de perdre son droit d\'administration sudo/wheel !'}</div>
           </div>
         </div>
       </div>

@@ -1,6 +1,15 @@
 ---
 title: "Observabilité, Journaux journald / syslog & Audit"
-icon: "🕵️"
+icon: "bi-search"
+icon-tone: "yellow"
+order: 35
+step: "Linux 8.2"
+ring: 5
+prereqs:
+  - linux/reseau-diagnostic-et-ssh
+adjacent:
+  - id: bigdata/kafka-cdc
+    why: "Collecte centralisée de journaux d'événements structurés"
 bibliography: bibliography.bib
 categories:
   - Linux

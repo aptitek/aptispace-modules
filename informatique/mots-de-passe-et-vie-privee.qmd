@@ -1,6 +1,17 @@
 ---
 title: "Mots de Passe, Authentification & Vie Privée"
-icon: "🔐"
+icon: "bi-key-fill"
+icon-tone: "red"
+order: 8
+step: "Socle 8/9"
+ring: 1
+prereqs:
+  - informatique/systeme-licences-et-pilotes
+adjacent:
+  - id: linux/utilisateurs-groupes-identite
+    why: "Empreintes salées dans /etc/shadow et séparation des comptes"
+  - id: linux/reseau-diagnostic-et-ssh
+    why: "Remplacement des mots de passe par clés asymétriques Ed25519"
 categories:
   - Informatique
   - Sécurité

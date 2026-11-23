@@ -1,6 +1,15 @@
 ---
 title: "Panorama des Outils IA"
-icon: "🤖"
+icon: "bi-robot"
+icon-tone: "magenta"
+order: 82
+step: "Outils IA 1/1"
+ring: 5
+prereqs:
+  - llm/prompt-engineering
+adjacent:
+  - id: datascience/intro-datascience
+    why: "Notebooks interactifs Jupyter et assistants Python pour l'exploration"
 categories:
   - Outils IA
   - "LLM & IA"

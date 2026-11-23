@@ -1,6 +1,20 @@
 ---
 title: "Plateforme Web Django & Intelligence Artificielle"
-icon: "🤖"
+icon: "bi-cpu-fill"
+icon-tone: "magenta"
+order: 104
+step: "Projet 4/4 · Capstone"
+ring: 5
+prereqs:
+  - developpement/django/architecture-mvt
+  - llm/prompt-engineering
+  - outils/ia/ia
+  - docker/compose
+adjacent:
+  - id: datascience/dataframe
+    why: "Intégration de pipelines Python d'analyse et d'inférence dans un backend web"
+  - id: llm/sécurité
+    why: "Sécurisation des appels LLM, quotas et protection contre la prompt injection"
 description: "Conception libre, intégration d'un moteur IA (LLM, Vision, Génératif ou Prédictif) et déploiement cloud d'une plateforme Django."
 categories:
   - Projet

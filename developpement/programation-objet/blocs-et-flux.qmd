@@ -1,6 +1,15 @@
 ---
 title: "Blocs, Portée & Flux de Contrôle"
-icon: "🔀"
+icon: "bi-signpost-split"
+icon-tone: "violet"
+order: 48
+step: "Python/POO 2/7"
+ring: 2
+prereqs:
+  - developpement/programation-objet/syntaxes-et-entites
+adjacent:
+  - id: linux/codes-retour-tests-et-boucles
+    why: "Structures conditionnelles et boucles entre Bash et Python"
 categories:
   - POO
   - Algorithmique

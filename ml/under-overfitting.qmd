@@ -1,6 +1,13 @@
 ---
 title: "Compromis Biais-Variance"
-icon: "⚖️"
+icon: "bi-sliders2"
+icon-tone: "yellow"
+order: 71
+step: "ML 4/5"
+ring: 4
+prereqs:
+  - ml/gradient
+adjacent: []
 categories:
   - Machine Learning
   - Biais-Variance

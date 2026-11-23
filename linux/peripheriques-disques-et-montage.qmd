@@ -1,6 +1,18 @@
 ---
 title: "Périphériques, Disques, Montage & /etc/fstab"
-icon: "💽"
+icon: "bi-device-hdd"
+icon-tone: "orange"
+order: 31
+step: "Linux 7.1"
+ring: 4
+prereqs:
+  - linux/administration-comptes-et-sudo
+  - linux/surveillance-temps-reel-ressources
+adjacent:
+  - id: informatique/materiel-et-alimentation
+    why: "Détection des bus PCIe/NVMe par le noyau Linux (lspci, lsblk)"
+  - id: informatique/securite-web-et-sauvegardes
+    why: "Stratégie de sauvegarde 3-2-1, disques externes et redondance"
 bibliography: bibliography.bib
 categories:
   - Linux

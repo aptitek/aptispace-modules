@@ -1,6 +1,17 @@
 ---
 title: "Atelier Hors-Graphe : Virtualisation & Installation d'OS"
-icon: "🖥️"
+icon: "bi-pc-display-horizontal"
+icon-tone: "violet"
+order: 24
+step: "Linux · Atelier VM"
+ring: 4
+prereqs:
+  - linux/administration-comptes-et-sudo
+adjacent:
+  - id: informatique/systeme-licences-et-pilotes
+    why: "Choix d'une distribution libre et pilotes invités VirtualBox"
+  - id: docker/cycle
+    why: "Comparaison architecturale directe entre Hyperviseur/VM et Conteneur"
 bibliography: bibliography.bib
 categories:
   - Linux

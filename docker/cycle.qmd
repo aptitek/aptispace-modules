@@ -1,6 +1,18 @@
 ---
 title: "Cycle de Vie & Architecture"
-icon: "🔄"
+icon: "bi-arrow-clockwise"
+icon-tone: "orange"
+order: 39
+step: "Docker 1/7"
+ring: 3
+prereqs:
+  - linux/architecture-gnu-linux-posix
+  - linux/anatomie-filiation-etats-processus
+adjacent:
+  - id: linux/parcours-et-graphe-progression
+    why: "Prolongement naturel du parcours Linux vers la conteneurisation"
+  - id: linux/atelier-virtualisation-installation
+    why: "Comparaison architecturale directe entre Hyperviseur/VM et Conteneur"
 categories:
   - Docker
   - Conteneurisation

@@ -1,6 +1,15 @@
 ---
 title: "Hiérarchie FHS & Navigation Spatiale"
-icon: "🌳"
+icon: "bi-folder-symlink"
+icon-tone: "cyan"
+order: 15
+step: "Linux 2.1"
+ring: 3
+prereqs:
+  - linux/grammaire-commandes-et-manuel
+adjacent:
+  - id: docker/dockerfile
+    why: "Organisation standard (/app, /etc, /var) dans une image conteneur"
 bibliography: bibliography.bib
 categories:
   - Linux

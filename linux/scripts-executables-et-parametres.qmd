@@ -1,6 +1,16 @@
 ---
 title: "Structure d'un Script Exécutable, Shebang & Paramètres"
-icon: "📜"
+icon: "bi-file-earmark-code"
+icon-tone: "violet"
+order: 29
+step: "Linux 6.2"
+ring: 4
+prereqs:
+  - linux/environnement-variables-et-quotage
+  - linux/anatomie-filiation-etats-processus
+adjacent:
+  - id: llm/skills
+    why: "Encapsulation d'outils CLI appelables par des agents autonomes"
 bibliography: bibliography.bib
 categories:
   - Linux

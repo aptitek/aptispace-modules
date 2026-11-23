@@ -1,6 +1,15 @@
 ---
 title: "Descente de Gradient & Optimiseurs"
-icon: "📉"
+icon: "bi-graph-down-arrow"
+icon-tone: "green"
+order: 70
+step: "ML 3/5"
+ring: 4
+prereqs:
+  - ml/entraînement
+adjacent:
+  - id: architecture/memoires
+    why: "Calcul matriciel vectorisé et bande passante mémoire lors de la rétropropagation"
 categories:
   - Machine Learning
   - Optimisation

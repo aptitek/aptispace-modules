@@ -191,6 +191,11 @@ listing:
 ::::: {#catalog-all}
 :::::
 
+##### Graphe & Dépendances {.bi-diagram-3}
+
+::::: {#catalog-course-graph}
+:::::
+
 ##### Informatique {.bi-pc-display}
 
 ::::: {#catalog-informatique}

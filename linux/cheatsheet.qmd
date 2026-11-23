@@ -1,6 +1,16 @@
 ---
 title: "Aide-Mémoire GNU/Linux & Bash"
-icon: "⚡"
+icon: "bi-lightning-charge"
+icon-tone: "yellow"
+order: 37
+step: "Linux · Mémo"
+ring: 5
+prereqs:
+  - linux/codes-retour-tests-et-boucles
+  - linux/deploiement-services-production
+adjacent:
+  - id: docker/cheatsheet
+    why: "Aide-mémoire complémentaire pour les commandes conteneurs"
 bibliography: bibliography.bib
 categories:
   - Linux

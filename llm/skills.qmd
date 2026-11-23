@@ -1,6 +1,16 @@
 ---
 title: "Compétences & Outillage des Agents"
-icon: "🛠️"
+icon: "bi-wrench-adjustable"
+icon-tone: "magenta"
+order: 79
+step: "LLM & IA 7/9"
+ring: 5
+prereqs:
+  - llm/prompt-engineering
+  - developpement/programation-objet/classes-et-instances
+adjacent:
+  - id: linux/scripts-executables-et-parametres
+    why: "Encapsulation d'outils CLI appelables par des agents autonomes"
 categories:
   - "LLM & IA"
   - Agents IA

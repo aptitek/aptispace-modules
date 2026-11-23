@@ -1,6 +1,15 @@
 ---
 title: "Statistiques Descriptives"
-icon: "📐"
+icon: "bi-calculator"
+icon-tone: "green"
+order: 63
+step: "Maths 1/1"
+ring: 2
+prereqs:
+  - informatique/données
+adjacent:
+  - id: bigdata/fondations
+    why: "Lecture des centiles de latence (p50, p95, p99) dans les systèmes distribués"
 categories:
   - Statistiques
   - Mathématiques

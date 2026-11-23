@@ -1,6 +1,18 @@
 ---
 title: "Architecture GNU/Linux & Norme POSIX"
-icon: "🐧"
+icon: "bi-ubuntu"
+icon-tone: "cyan"
+order: 12
+step: "Linux 1.1"
+ring: 2
+prereqs:
+  - informatique/systeme-licences-et-pilotes
+  - architecture/memoires
+adjacent:
+  - id: informatique/histoire
+    why: "Filiation directe d'UNIX (1969) et du projet GNU (1983)"
+  - id: docker/conteneurs
+    why: "Appels système Linux namespaces et cgroups d'isolation"
 bibliography: bibliography.bib
 categories:
   - Linux

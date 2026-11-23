@@ -1,6 +1,15 @@
 ---
 title: "Lecture Paginée, Comparaison & Édition en Console"
-icon: "📝"
+icon: "bi-file-earmark-diff"
+icon-tone: "cyan"
+order: 18
+step: "Linux 3.1"
+ring: 3
+prereqs:
+  - linux/cycle-de-vie-fichiers-globbing
+adjacent:
+  - id: infra/ci-cd
+    why: "Lecture de patchs unifiés diff -u au cœur des revues de code Git"
 bibliography: bibliography.bib
 categories:
   - Linux

@@ -1,6 +1,13 @@
 ---
 title: "Régularisation & Généralisation"
-icon: "🎛️"
+icon: "bi-bezier"
+icon-tone: "green"
+order: 72
+step: "ML 5/5"
+ring: 4
+prereqs:
+  - ml/under-overfitting
+adjacent: []
 categories:
   - Machine Learning
   - Régularisation

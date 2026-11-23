@@ -1,6 +1,15 @@
 ---
 title: "Classes & Instances"
-icon: "🪙"
+icon: "bi-box"
+icon-tone: "violet"
+order: 50
+step: "Python/POO 4/7"
+ring: 3
+prereqs:
+  - developpement/programation-objet/structures-de-donnees
+adjacent:
+  - id: ml/modèles
+    why: "API orientée objet fit() / predict() des estimateurs scikit-learn et PyTorch"
 categories:
   - POO
   - "Classes & Objets"

@@ -1,6 +1,13 @@
 ---
 title: "Coordination Distribuée : Quorums, Raft & Jetons de Clôture"
-icon: "🧭"
+icon: "bi-share"
+icon-tone: "orange"
+order: 84
+step: "Big Data 2/13"
+ring: 3
+prereqs:
+  - bigdata/fondations
+adjacent: []
 bibliography: bibliography.bib
 categories:
   - Big Data

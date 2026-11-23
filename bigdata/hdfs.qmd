@@ -1,6 +1,16 @@
 ---
 title: "Stockage Distribué & Autoguérison avec HDFS"
-icon: "🗄️"
+icon: "bi-hdd-rack"
+icon-tone: "orange"
+order: 86
+step: "Big Data 4/13"
+ring: 4
+prereqs:
+  - bigdata/fondations
+  - linux/inodes-horodatages-et-liens
+adjacent:
+  - id: informatique/securite-web-et-sauvegardes
+    why: "Réplication automatique et tolérance aux pannes matérielles"
 bibliography: bibliography.bib
 categories:
   - Big Data
@@ -50,7 +60,7 @@ Comment le NameNode protège-t-il son espace de noms en RAM contre une coupure d
 
 ## 📦 Pourquoi des Blocs Géants de 128 Mo ? (Et le Piège des Petits Fichiers)
 
-Là où un système de fichiers Linux classique (`ext4`, voir le cours sur les [inodes et blocs Linux](../linux/inodes-et-liens.qmd)) manipule des blocs de **4 Ko**, HDFS découpe chaque fichier en unités massives de **128 Mo** par défaut (`dfs.blocksize`) — un fichier de 300 Mo donne ainsi deux blocs de 128 Mo et un dernier bloc de 44 Mo qui n'occupe que ses 44 Mo réels sur disque [@malhotra_hdfs_2020; @apache_hdfs_2023].
+Là où un système de fichiers Linux classique (`ext4`, voir le cours sur les [inodes et blocs Linux](../linux/inodes-horodatages-et-liens.qmd)) manipule des blocs de **4 Ko**, HDFS découpe chaque fichier en unités massives de **128 Mo** par défaut (`dfs.blocksize`) — un fichier de 300 Mo donne ainsi deux blocs de 128 Mo et un dernier bloc de 44 Mo qui n'occupe que ses 44 Mo réels sur disque [@malhotra_hdfs_2020; @apache_hdfs_2023].
 
 Ce choix découle d'un calcul physique simple sur le **temps de positionnement mécanique** (*seek time*) [@malhotra_hdfs_2020] :
 

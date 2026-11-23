@@ -1,6 +1,14 @@
 ---
 title: "Pipelines Analytiques : ETL, ELT & Architecture Hybride"
-icon: "🔀"
+icon: "bi-arrow-left-right"
+icon-tone: "blue"
+order: 90
+step: "Big Data 8/13"
+ring: 5
+prereqs:
+  - bigdata/datalake
+  - bigdata/spark
+adjacent: []
 bibliography: bibliography.bib
 categories:
   - Big Data

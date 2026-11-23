@@ -1,6 +1,15 @@
 ---
 title: "Data Lake & Anatomie Interne d'Apache Parquet"
-icon: "🪵"
+icon: "bi-archive"
+icon-tone: "orange"
+order: 89
+step: "Big Data 7/13"
+ring: 4
+prereqs:
+  - bigdata/hdfs
+  - datascience/colonnaire
+  - informatique/information
+adjacent: []
 bibliography: bibliography.bib
 categories:
   - Big Data
