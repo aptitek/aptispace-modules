@@ -1,0 +1,102 @@
+---
+title: "Administration des Comptes, chown & Délégation sudo"
+icon: "👑"
+bibliography: bibliography.bib
+categories:
+  - Linux
+  - Administration
+  - "Permissions UNIX"
+  - Sécurité
+description: "Brique 4.3 — Arbitrer entre su et sudo, transférer la propriété avec chown et chgrp, et administrer le cycle complet des utilisateurs et groupes (useradd, passwd, groupadd, usermod -a -G)."
+---
+
+Puisqu'utiliser quotidiennement une session `root` permanente expose la machine à la moindre erreur de frappe, comment administrer proprement un système Linux en équipe tout en gardant une traçabilité irréprochable ? Grâce à la délégation contrôlée **`sudo`** [@redhat_sudo_vs_su; @wafaicloud_sudoers_best_practices].
+
+## 🛡️ Changer d'Identité (`su -`) vs Déléguer une Action (`sudo`)
+
+::: {.row gap=4 mb=4}
+:::: {.col span=6}
+::::: {.card}
+#### `su` (Substitute User) [Bascule Complète]{.concept-badge .tag-warning} {.bi-person-lines-fill}
+
+```bash
+su - alice # Ouvre une session complète au nom d'alice
+su -       # Bascule en session root (si compte root déverrouillé)
+
+```
+
+- **Secret exigé :** le mot de passe du **compte cible** (`root` ou `alice`).
+- **Limite en équipe :** partager le mot de passe `root` entre cinq administrateurs empêche de savoir *qui* a exécuté quoi et impose de tout changer au départ d'un collaborateur [@redhat_sudo_vs_su].
+*(Le tiret `-` charge proprement l'environnement et le dossier personnel de la cible).*
+:::::
+::::
+
+:::: {.col span=6}
+::::: {.card}
+#### `sudo` (Superuser Do) [Délégation Auditée]{.concept-badge .tag-success} {.bi-shield-check}
+
+```bash
+sudo chown root:root /etc/motd
+
+```
+
+- **Secret exigé :** **votre propre mot de passe** d'utilisateur !
+- **Contrôle fin (`/etc/sudoers`) :** vérifie si votre compte ou votre groupe d'administration est autorisé à lancer cette commande précise, élève les droits **uniquement le temps de cette commande**, puis consigne l'action dans les journaux de sécurité [@wafaicloud_sudoers_best_practices].
+- **Édition sécurisée :** on ne modifie **jamais** `/etc/sudoers` à la main sans **`sudo visudo`**, qui vérifie la syntaxe avant d'enregistrer pour vous éviter de vous enfermer dehors !
+:::::
+::::
+:::
+
+::: {.callout-note collapse="true"}
+#### Nuance inter-distributions : Groupe `sudo` vs Groupe `wheel`
+
+Par convention historique, l'appartenance au groupe d'administrateurs autorisés par `/etc/sudoers` s'appelle **`sudo`** sur la famille **Debian / Ubuntu / elementary OS**, et **`wheel`** sur les familles **Fedora / RHEL / Rocky**, **Arch Linux**, **openSUSE** et **Alpine** [@redhat_sudo_vs_su]. La mécanique sous-jacente est strictement identique !
+:::
+
+## 🏷️ Transférer Propriétaire et Groupe : `chown` et `chgrp`
+
+Seul `root` (via `sudo`) peut céder la propriété d'un fichier à un autre utilisateur (pour empêcher un utilisateur de contourner un quota disque en donnant ses gros fichiers à son voisin !) [@man_chmod_chown_1; @polytech_aknine_grea_se_memo] :
+
+```bash
+sudo chown alice rapport.txt           # Change uniquement le propriétaire
+sudo chown alice:equipe rapport.txt    # Change propriétaire ET groupe d'un seul coup !
+sudo chgrp equipe rapport.txt          # Change uniquement le groupe
+sudo chown -R alice:equipe /srv/projet # Applique récursivement (-R) à toute l'arborescence
+
+```
+
+## 👤 Créer et Gérer Utilisateurs et Groupes
+
+Ces outils standards (`shadow-utils`) existent à l'identique sur **toutes** les distributions Linux [@polytech_aknine_grea_se_memo; @pierreau_admin_systemes_unix] :
+
+| Action d'administration               | Commande universelle (agnostique)                       | Points de vigilance                                                                                                                                                        |
+| :------------------------------------ | :------------------------------------------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Créer un groupe**                   | `sudo groupadd devops`                                  | Ajoute l'entrée dans `/etc/group`                                                                                                                                          |
+| **Créer un utilisateur**              | `sudo useradd -m -s /bin/bash camille`                  | **`-m`** crée `/home/camille`, **`-s`** fixe son shell *(sur Debian/Ubuntu/elementary, l'assistant interactif `adduser` existe aussi, mais `useradd -m -s` est universel)* |
+| **Définir / changer un mot de passe** | `sudo passwd camille` *(ou `passwd` seul pour le sien)* | Aucun caractère ni étoile ne s'affiche pendant la frappe (protection visuelle normale !)                                                                                   |
+| **Ajouter à un groupe secondaire**    | **`sudo usermod -a -G devops camille`**                 | **NE JAMAIS oublier `-a` (*append*) !** Sans `-a`, `-G` remplace et efface tous ses autres groupes secondaires [@polytech_aknine_grea_se_memo] !                           |
+| **Supprimer proprement un compte**    | `sudo userdel -r camille`                               | `-r` supprime aussi son dossier `/home/camille`                                                                                                                            |
+
+*(Note : lorsqu'un utilisateur est ajouté à un nouveau groupe avec `usermod -a -G`, ses sessions déjà ouvertes ne le voient qu'à sa prochaine reconnexion — ou immédiatement via `newgrp devops`).*
+
+## 🧪 Simulateur : Politique `sudo` vs `su` & le Piège Critique `usermod -G` sans `-a`
+
+Comparez la trace d'audit de `sudo` face à `su -` et expérimentez l'effet destructeur d'un `usermod -G` exécuté sans l'option `-a` :
+
+::: {.card-window}
+#### Simulateur Délégation sudo & Gestion de Groupes {.bi-person-gear}
+
+:::: {#sudo-sim}
+::::
+:::
+
+```{ojs}
+//| output: false
+aptitek.createSudoDelegationSimulator("#sudo-sim")
+```
+
+::: {.lx-brique-nav}
+[⬅️ Brique 4.2 : Permissions POSIX, `umask` & Bits Spéciaux](permissions-posix-et-bits-speciaux.qmd)
+<span><strong>TP Isolé :</strong> <code>~/labs/brique-4.3/</code></span>
+[Brique 5.1 : Anatomie, Filiation & États d'un Processus ➡️](anatomie-filiation-etats-processus.qmd)
+:::

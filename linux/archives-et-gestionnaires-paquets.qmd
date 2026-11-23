@@ -1,0 +1,80 @@
+---
+title: "Archives tar & Gestionnaires de Paquets Multi-Distributions"
+icon: "📦"
+bibliography: bibliography.bib
+categories:
+  - Linux
+  - "Paquets & Archives"
+  - Compression
+  - Administration
+description: "Brique 7.2 — Archiver et compresser avec tar, gzip, bzip2, xz et zstd, comprendre dépôts et dépendances, distinguer outil bas niveau (dpkg/rpm) et gestionnaire haut niveau (apt/dnf/pacman) ainsi que Flatpak."
+---
+
+Fidèle au principe UNIX « un outil = une responsabilité », la sauvegarde de dossiers et la distribution de logiciels séparent clairement le **regroupement des fichiers** de leur **compression mathématique**, puis confient l'installation à des **dépôts vérifiés** résolvant automatiquement les dépendances [@man_tar_gnu; @hostzealot_comparison_package_managers].
+
+## 🗜️ Archivage (`tar`) + Compression (`gzip`, `bzip2`, `xz`, `zstd`)
+
+En solo, `gzip` ou `bzip2` ne sait compresser qu'**un seul fichier à la fois** (`gzip journal.log` produit `journal.log.gz`, et `gzip -d` ou `gunzip` le décompresse). Pour compresser toute une arborescence en préservant ses droits, propriétaires et liens symboliques, **`tar`** (*Tape Archive*) l'emballe d'abord en un fichier `.tar`, puis délègue la compression [@man_tar_gnu] :
+
+```bash
+# Mnémotechnique universel : -c (Create), -t (Table/lister), -x (eXtract), -v (Verbose), -f (File : TOUJOURS en dernier !)
+tar -cvzf sauvegarde.tar.gz mon_projet/    # Crée (-c) et compresse en gzip (-z)
+tar -cvjf sauvegarde.tar.bz2 mon_projet/   # Crée (-c) et compresse en bzip2 (-j : plus dense)
+tar -tvf sauvegarde.tar.gz                 # Inspecte le contenu SANS extraire !
+tar -xvzf sauvegarde.tar.gz -C /tmp/restau # Extrait (-x) proprement vers un dossier cible (-C)
+
+```
+
+*(Note : sur les versions modernes de GNU `tar`, `tar -caf archive.tar.zst dossier/` et `tar -xvf archive.*` détectent même automatiquement l'algorithme de compression d'après l'extension !).*
+
+## 🏛️ Dépôts Signés, Arbre de Dépendances et Panorama Multi-Distributions
+
+Sous Linux, on ne télécharge presque jamais d'installateurs isolés sur des sites web aléatoires : chaque distribution maintient des **dépôts officiels chiffrés et signés cryptographiquement (GPG)**. Lorsqu'un logiciel A a besoin d'une bibliothèque B version $\ge 2.4$, le gestionnaire parcourt le **graphe de dépendances** et installe tout de manière atomique [@debian_doc_gestion_paquets; @archwiki_pacman_rosetta].
+
+Il faut impérativement distinguer **deux niveaux d'outils** [@debian_doc_gestion_paquets; @hostzealot_comparison_package_managers] :
+
+1. **L'outil bas niveau de paquet local (`dpkg` sur `.deb`, `rpm` sur `.rpm`) :** déballe un fichier déjà téléchargé sur le disque (`sudo dpkg -i application.deb`), mais **ne télécharge aucune dépendance manquante** sur Internet ! *(Si `dpkg -i` échoue pour dépendances absentes, `sudo apt install -f` répare la situation).*
+2. **Le gestionnaire haut niveau connecté aux dépôts (`apt`, `dnf`, `pacman`, `apk`) :** interroge les catalogues distants, résout l'arbre complet des dépendances et télécharge tout proprement.
+
+| Action d'administration        | **Debian / Ubuntu / elementary OS** (`.deb`)            | **Fedora / RHEL / Rocky** (`.rpm`)                     | **Arch Linux** (`.pkg.tar.zst`)    | **Alpine** (`.apk`)      |
+| :----------------------------- | :------------------------------------------------------ | :----------------------------------------------------- | :--------------------------------- | :----------------------- |
+| **Rafraîchir le catalogue**    | **`sudo apt update`**                                   | `sudo dnf check-update` *(auto)*                       | `sudo pacman -Sy`                  | `sudo apk update`        |
+| **Mettre à jour le système**   | **`sudo apt upgrade`**                                  | `sudo dnf upgrade`                                     | `sudo pacman -Syu`                 | `sudo apk upgrade`       |
+| **Installer un paquet**        | **`sudo apt install tree`**                             | `sudo dnf install tree`                                | `sudo pacman -S tree`              | `sudo apk add tree`      |
+| **Supprimer un paquet**        | `sudo apt remove tree` *(+ `purge`)*                    | `sudo dnf remove tree`                                 | `sudo pacman -Rs tree`             | `sudo apk del tree`      |
+| **Chercher un paquet**         | `apt search Editeur`                                    | `dnf search Editeur`                                   | `pacman -Ss Editeur`               | `apk search Editeur`     |
+| **Installer un fichier local** | `sudo dpkg -i ./app.deb` *(ou `apt install ./app.deb`)* | `sudo rpm -i ./app.rpm` *(ou `dnf install ./app.rpm`)* | `sudo pacman -U ./app.pkg.tar.zst` | `sudo apk add ./app.apk` |
+
+::: {.callout-tip}
+#### Paquets universels conteneurisés : l'essor de `Flatpak`
+
+Pour distribuer des applications graphiques récentes (navigateur, éditeur vidéo, suite bureautique) de manière **100 % indépendante de la distribution** (adopté nativement par l'*AppCenter* d'**elementary OS**, Fedora Workstation ou Linux Mint), **`Flatpak`** isole l'application et ses bibliothèques dans un bac à sable dédié [@flatpak_official_docs] :
+
+```bash
+flatpak list   # Lister les applications Flatpak installées
+flatpak update # Mettre à jour toutes vos applications Flatpak
+
+```
+:::
+
+## 🧪 Simulateur : Comparateur Multi-Distributions (`dpkg`/`apt`, `dnf`, `pacman`) & Codecs `tar`
+
+Basculez entre les quatre grandes familles de distributions, comparez le comportement d'un outil bas niveau face au gestionnaire haut niveau, et testez les ratios de `tar` :
+
+::: {.card-window}
+#### Résolveur de Paquets Multi-Distributions & Archives tar {.bi-boxes}
+
+:::: {#pkg-dep-sim}
+::::
+:::
+
+```{ojs}
+//| output: false
+aptitek.createPackageDependencySimulator("#pkg-dep-sim")
+```
+
+::: {.lx-brique-nav}
+[⬅️ Brique 7.1 : Périphériques, Disques, Montage & `fstab`](peripheriques-disques-et-montage.qmd)
+<span><strong>TP Isolé :</strong> <code>~/labs/brique-7.2/</code></span>
+[Brique 7.3 : Séquence de Boot, `systemd` & `cron` ➡️](demarrage-systemd-et-cron.qmd)
+:::

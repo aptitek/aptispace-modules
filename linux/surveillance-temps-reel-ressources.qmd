@@ -1,0 +1,79 @@
+---
+title: "Surveillance Temps Réel, Performance & lsof"
+icon: "📊"
+bibliography: bibliography.bib
+categories:
+  - Linux
+  - Processus
+  - Diagnostic
+  - Administration
+description: "Brique 5.3 — Lire méthodiquement top/htop et free -h (Load Average, %wa iowait, RAM available vs cache, swap), inspecter les E/S (iotop), ajuster nice/renice et traquer les fichiers ouverts avec lsof."
+---
+
+Un serveur ralentit brusquement : manque-t-il de processeur, de mémoire vive, ou attend-il désespérément un disque saturé ? Plutôt que de redémarrer à l'aveugle, Linux offre des tableaux de bord temps réel permettant de poser un diagnostic exact en trente secondes [@ward2014_how_linux_works; @labex_linux_journey].
+
+## 📈 Décrypter `top` (ou `htop`) et `free -h` sans Tomber dans les Pièges
+
+Lancez **`top`** (présent sur 100 % des systèmes POSIX/Linux ; touches interactives : **`P`** trier par CPU, **`M`** trier par RAM, **`k`** envoyer un signal à un `PID`, **`q`** quitter — ou ses variantes enrichies `htop` et `btop`) [@polytech_aknine_grea_se_memo] :
+
+::: {.row gap=4 mb=4}
+:::: {.col span=6}
+::::: {.card}
+#### Charge Processeur & E/S Disque [CPU & I/O]{.concept-badge .tag-primary} {.bi-speedometer2}
+
+- **`load average: 1m, 5m, 15m` :** nombre moyen de tâches actives ou en attente disque. **À rapporter au nombre de cœurs (`nproc`)** : `3.8` sur un processeur 4 cœurs = plein régime normal ; `12.0` sur 4 cœurs = engorgement marqué !
+- **Répartition `%Cpu(s)` :** **`us`** (calcul applicatif), **`sy`** (appels noyau), **`id`** (*idle* au repos) et surtout **`wa` (*iowait*)** : un `%wa` élevé prouve que le CPU attend le stockage ! **`sudo iotop`** identifie alors instantanément quel processus sature le disque [@polytech_aknine_grea_se_memo].
+:::::
+::::
+
+:::: {.col span=6}
+::::: {.card}
+#### Mémoire Vive & Swap (`free -h`) [Le Piège Classique]{.concept-badge .tag-success} {.bi-memory}
+
+- **Ne paniquez jamais devant une colonne `free` proche de zéro !** Pour accélérer le système, Linux utilise la RAM libre comme **cache de lecture disque (`buff/cache`)** et la restitue instantanément dès qu'une application en a besoin.
+- **L'unique chiffre qui compte est `available`** (mémoire réellement disponible pour de nouveaux programmes).
+- **Swap :** zone de débordement sur disque ; si elle grimpe rapidement alors que `available` est bas, la machine manque réellement de RAM.
+:::::
+::::
+:::
+
+## 🎚️ Courtoisie d'Ordonnancement (`nice` / `renice`) et Verrous (`lsof`)
+
+Deux outils complètent la boîte à outils de performance sur toutes les distributions [@labex_linux_journey; @man_lsof_8] :
+
+1. **Ajuster la priorité CPU avec `nice` et `renice` :** l'échelle de « courtoisie » (*niceness*) va de **`-20`** (priorité maximale, réservée à `sudo`/`root`) à **`+19`** (très courtois : s'efface dès qu'un autre processus a besoin du CPU ; défaut = `0`) :
+   ```bash
+   nice -n 15 tar -czf grosse_archive.tar.gz ~/donnees # Démarre poliment en tâche de fond
+   renice -n 10 -p 4812                                # Abaisse à chaud la priorité du PID 4812
+
+   ```
+
+1. **Repérer quels fichiers ou ports sont tenus ouverts avec `lsof` (*List Open Files*)** [@man_lsof_8] : puisque « tout est fichier », `lsof` répond aux énigmes les plus coriaces d'administration :
+   ```bash
+   lsof /mnt/cle_usb # Qui m'empêche de démonter ce dossier ("device is busy") ?
+   lsof -p 4812      # Quels fichiers et bibliothèques le processus 4812 utilise-t-il ?
+   sudo lsof +L1     # Quels fichiers supprimés (rm) occupent ENCORE de l'espace disque car tenus ouverts ?
+
+   ```
+
+## 🧪 Simulateur : Tableau de Bord Système (`%us`/`%wa`, `available`, `nice` & `lsof`)
+
+Basculez entre quatre profils réels de production (Cache RAM sain, Saturation E/S disque `%wa`, Calcul intensif CPU, Fichier géant `(deleted)` encore ouvert dans `lsof`) et testez le curseur de courtoisie `nice` :
+
+::: {.card-window}
+#### Tableau de Bord Performance CPU, RAM, nice & lsof {.bi-activity}
+
+:::: {#resource-mon-sim}
+::::
+:::
+
+```{ojs}
+//| output: false
+aptitek.createResourceMonitorSimulator("#resource-mon-sim")
+```
+
+::: {.lx-brique-nav}
+[⬅️ Brique 5.2 : Signaux POSIX & Contrôle de Tâches](signaux-posix-controle-taches.qmd)
+<span><strong>TP Isolé :</strong> <code>~/labs/brique-5.3/</code></span>
+[Brique 6.1 : Environnement du Shell, Variables & Quotage ➡️](environnement-variables-et-quotage.qmd)
+:::

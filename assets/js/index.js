@@ -74,6 +74,8 @@ export { createRamStorageGraph } from "./custom/ram-storage-graph.js";
 export { createAttentionTokenGraph } from "./custom/attention-token-graph.js";
 export { createKvPuzzleGraph, createKvValueGraph } from "./custom/kv-puzzle-graph.js";
 export { createTransformerStackView, createResidualDemo, createLayernormIris, createFfnLens, createOutputCamera } from "./custom/transformer-block.js";
+import { initCourseCatalog } from "./custom/course-catalog.js";
+export { initCourseCatalog };
 
 export {
   createBar,
@@ -142,6 +144,40 @@ export {
   createStreamWatermarkSimulator,
   createGovernanceWapSimulator
 } from "./custom/bigdata-streaming.js";
+export {
+  createCurriculumDagSimulator,
+  createKernelSyscallSimulator,
+  createTtyPtySimulator,
+  createCommandAnsiSimulator,
+  createFhsTreeSimulator,
+  createGlobbingLifecycleSimulator,
+  createInodeLinkSimulator
+} from "./custom/linux-foundations.js";
+export {
+  createVimModalSimulator,
+  createFdStreamRouterSimulator,
+  createTextPipelineRegexSimulator,
+  createIdentityInspectorSimulator,
+  createChmodUmaskSimulator,
+  createSudoDelegationSimulator
+} from "./custom/linux-streams-security.js";
+export {
+  createProcessLifecycleSimulator,
+  createSignalJobControlSimulator,
+  createResourceMonitorSimulator,
+  createShellExpansionSimulator,
+  createScriptArgsSimulator,
+  createBashControlFlowSimulator
+} from "./custom/linux-processes-bash.js";
+export {
+  createStorageMountSimulator,
+  createPackageDependencySimulator,
+  createBootSystemdCronSimulator,
+  createNetworkDiagSimulator,
+  createLogForensicsSimulator,
+  createServiceDeploySimulator,
+  createVmNetworkSetupSimulator
+} from "./custom/linux-sysadmin-net.js";
 
 
 
@@ -631,130 +667,12 @@ const decorateExerciseHeader = (header) => {
   translateExerciseButtons(header);
 };
 
-const formatCategoryCells = () => {
-  if (typeof document === "undefined") return;
-
-  const catCells = document.querySelectorAll(".quarto-listing-table .listing-categories");
-  catCells.forEach(cell => {
-    if (cell.dataset.formatted === "true") return;
-    const text = cell.textContent.trim();
-    if (!text) return;
-
-    const categories = text.split(",").map(c => c.trim()).filter(Boolean);
-    if (categories.length === 0) return;
-
-    cell.dataset.formatted = "true";
-    cell.innerHTML = "";
-
-    const wrapper = document.createElement("div");
-    wrapper.className = "d-flex flex-wrap gap-1 align-items-center";
-
-    categories.forEach(cat => {
-      const badge = document.createElement("span");
-      badge.className = "listing-category";
-      badge.dataset.category = cat;
-      badge.textContent = cat;
-      wrapper.appendChild(badge);
-    });
-
-    cell.appendChild(wrapper);
+const scheduleCourseCatalogInit = () => {
+  if (typeof window === "undefined") return;
+  // Run on next frame so Quarto's synchronous DOMContentLoaded List.js init finishes first
+  window.requestAnimationFrame(() => {
+    initCourseCatalog();
   });
-};
-
-const setupCatalogListingControls = () => {
-  if (typeof document === "undefined") return;
-
-  const listings = document.querySelectorAll(".quarto-listing");
-
-  listings.forEach(listing => {
-    listing.classList.add("apt-datatable");
-
-    const toolbars = listing.querySelectorAll(".apt-dt-toolbar, .listing-actions-group");
-    if (toolbars.length > 1) {
-      for (let i = 1; i < toolbars.length; i++) {
-        toolbars[i].remove();
-      }
-    }
-
-    const toolbar = listing.querySelector(".apt-dt-toolbar, .listing-actions-group");
-    if (toolbar && !toolbar.dataset.decorated) {
-      toolbar.dataset.decorated = "true";
-      toolbar.className = "apt-dt-toolbar";
-
-      const filterDiv = toolbar.querySelector(".quarto-listing-filter, .apt-dt-search-wrap");
-      if (filterDiv) {
-        filterDiv.className = "apt-dt-search-wrap";
-
-        const inputs = filterDiv.querySelectorAll("input");
-        if (inputs.length > 1) {
-          for (let i = 1; i < inputs.length; i++) {
-            inputs[i].remove();
-          }
-        }
-
-        const input = filterDiv.querySelector("input");
-        if (input) {
-          input.type = "text";
-          input.className = "apt-dt-search-input search";
-          input.placeholder = "Rechercher…";
-
-          const icons = filterDiv.querySelectorAll(".apt-dt-search-icon, .bi-search");
-          icons.forEach(ic => ic.remove());
-
-          const icon = document.createElement("i");
-          icon.className = "bi bi-search apt-dt-search-icon";
-          icon.setAttribute("aria-hidden", "true");
-          filterDiv.insertBefore(icon, input);
-
-          if (!input.dataset.bound) {
-            input.dataset.bound = "true";
-            input.addEventListener("input", () => setTimeout(formatCategoryCells, 50));
-          }
-        }
-      }
-
-      const sortDiv = toolbar.querySelector(".quarto-listing-sort");
-      if (sortDiv) {
-        const select = sortDiv.querySelector("select");
-        if (select) {
-          select.className = "apt-dt-filter";
-          const firstOpt = select.querySelector("option[disabled]");
-          if (firstOpt) firstOpt.textContent = "Trier par";
-          const defaultOpt = select.querySelector('option[value="index"]');
-          if (defaultOpt) defaultOpt.textContent = "Par défaut";
-
-          if (!select.dataset.bound) {
-            select.dataset.bound = "true";
-            select.addEventListener("change", () => setTimeout(formatCategoryCells, 50));
-          }
-
-          sortDiv.replaceWith(select);
-        }
-      }
-
-      toolbar.querySelectorAll(".input-group-text").forEach(el => el.remove());
-    }
-
-    const table = listing.querySelector("table.quarto-listing-table");
-    if (table && !table.parentElement.classList.contains("apt-dt-wrapper")) {
-      table.classList.add("table", "apt-dt-table");
-      const wrapper = document.createElement("div");
-      wrapper.className = "table-responsive apt-dt-wrapper";
-      table.parentElement.insertBefore(wrapper, table);
-      wrapper.appendChild(table);
-    }
-  });
-
-  if (!document.body.dataset.catalogPaginationBound) {
-    document.body.dataset.catalogPaginationBound = "true";
-    document.addEventListener("click", (e) => {
-      if (e.target.closest(".quarto-listing, .pagination, .page, .sort, .nav-tabs")) {
-        setTimeout(formatCategoryCells, 50);
-      }
-    });
-  }
-
-  formatCategoryCells();
 };
 
 const setupExerciseObserver = () => {
@@ -776,7 +694,7 @@ const setupExerciseObserver = () => {
     observer.observe(ed, { childList: true, subtree: true, characterData: true });
   });
 
-  setupCatalogListingControls();
+  scheduleCourseCatalogInit();
 };
 
 // Robust initial execution

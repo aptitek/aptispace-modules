@@ -1,0 +1,90 @@
+---
+title: "Environnement du Shell, Variables & Règles de Quotage"
+icon: "🧪"
+bibliography: bibliography.bib
+categories:
+  - Linux
+  - "Scripting Bash"
+  - Automatisation
+  - POSIX
+description: "Brique 6.1 — Distinguer variables locales et d'environnement (env, export, $PATH), configurer .bashrc/.profile, capturer $(commande) et maîtriser les 5 étapes d'expansion et le quotage ('...' vs \"...\")."
+---
+
+Placé après l'étude des flux, des droits et des processus, l'environnement du Shell n'a plus aucune zone d'ombre : vous savez déjà comment un processus père donne naissance à un enfant via `fork()` (vu en [Brique 5.1](anatomie-filiation-etats-processus.qmd)). Voyons maintenant quelles variables traversent cette frontière et comment `bash` analyse vos lignes de commandes [@penguingym_shell_env_vars; @gnu_bash_shell_expansions].
+
+## 🌍 Variables Locales vs Variables d'Environnement (`export` & `$PATH`)
+
+En syntaxe Shell POSIX/Bash, l'affectation obéit à une **règle stricte : aucun espace autour du signe `=`** (`nom="Alice"`, car écrire `nom = "Alice"` ferait chercher une commande baptisée `nom` !) [@cooper_abs_guide_tldp].
+
+::: {.row gap=4 mb=4}
+:::: {.col span=6}
+::::: {.card}
+#### Variable Locale vs `export` [Héritage]{.concept-badge .tag-info} {.bi-diagram-2}
+
+- **Variable locale (`port=8080`) :** visible uniquement dans votre instance `bash` actuelle.
+- **Variable d'environnement (`export PORT=8080`) :** transmise automatiquement en copie à tous les **processus enfants** lancés depuis ce shell (`env` liste toutes les variables exportées) [@github_101_linux_commands_export; @shpv_variables_environnement_linux_2026].
+:::::
+::::
+
+:::: {.col span=6}
+::::: {.card}
+#### La Variable Vitale `$PATH` & les `alias` [Recherche]{.concept-badge .tag-primary} {.bi-signpost-split}
+
+Comment `bash` trouve-t-il `/usr/bin/ls` quand vous tapez `ls` ? Il parcourt dans l'ordre la liste de dossiers séparés par `:` contenue dans **`$PATH`** (`echo "$PATH"` ; `which ls` indique le premier trouvé) !
+
+- **Sécurité :** votre dossier courant `.` n'est **jamais** dans `$PATH` (pour empêcher un faux fichier nommé `ls` déposé dans `/tmp` d'être exécuté par piège !).
+- **Raccourcis & Persistance :** `alias ll='ls -lah'` crée un raccourci, rendu permanent dans **`~/.bashrc`** (shells interactifs) ou **`~/.profile`** (ouverture de session) et rechargé sans déconnexion via `source ~/.bashrc` [@stackoverflow_diff_bashrc_bash_profile_environment; @stackexchange_login_vs_nonlogin_shell].
+:::::
+::::
+:::
+
+## 🔄 Substitution `$(commande)` et les 5 Étapes Séquentielles d'Expansion
+
+Pour stocker ou injecter le résultat affiché sur `stdout` par une commande, privilégiez toujours la **syntaxe moderne `$(commande)`** (lisible et imbricable sans effort) à l'ancienne notation historique par guillemets inverses `` `commande` `` [@ostechnix_bash_command_substitution; @polytech_aknine_grea_se_memo] :
+
+```bash
+archive="backup_$(date +%Y-%m-%d).txt"
+
+```
+
+Lorsqu'il lit votre ligne, `bash` applique un **ordre d'évaluation séquentiel immuable en 5 étapes** [@gnu_bash_shell_expansions; @stackoverflow_bash_parsing_order_tokenization] :
+
+1. **Expansion d'accolades** (`{a,b}.txt` → `a.txt b.txt` — extension Bash).
+2. **Tilde `~`, Variables `$var`, Arithmétique `$((...))` et Substitution `$(cmd)`** (évalués de gauche à droite).
+3. **Découpage en mots (*Word Splitting* selon `$IFS`)** sur tout résultat non protégé par des guillemets doubles [@gnu_bash_word_splitting] !
+4. **Expansion des noms de fichiers (*Globbing* `*`, `?`, `[...]`)**.
+5. **Suppression finale des guillemets** de protection.
+
+| Mode de quotage                   | Comportement exact du Shell [@gnu_bash_features_manual; @sundeck_bash_quoting_guide]         | Usage recommandé                                                  |
+| :-------------------------------- | :------------------------------------------------------------------------------------------- | :---------------------------------------------------------------- |
+| **Sans guillemets** (`$var`)      | Subit le *Word Splitting* sur les espaces **ET** le *globbing* `*`                           | À proscrire sur les variables !                                   |
+| **Guillemets doubles (`"$var"`)** | **Évalue `$`, `$(...)` et `\`**, mais **bloque** la coupure sur les espaces et le *globbing* | **Règle d'or par défaut** autour de toute variable (`"$fichier"`) |
+| **Guillemets simples (`'$var'`)** | **100 % littéral :** aucun caractère n'est interprété (pas même `$` ni `\`)                  | Chaînes fixes, expressions régulières `grep`/`awk`                |
+
+::: {.callout-note collapse="true"}
+#### Pour aller plus loin : Évaluation immédiate vs différée (`eval`)
+
+Avec des guillemets doubles (`msg="Heure : $(date)"`), la commande ou variable est figée **à l'instant même de l'affectation**. Encadrer une sous-expression de guillemets simples diffère son expansion jusqu'à une invocation explicite via `eval` — une technique puissante mais à proscrire sur toute saisie utilisateur non maîtrisée pour éviter l'injection de commandes [@cooper_abs_guide_gentoo].
+:::
+
+## 🧪 Simulateur : Traceur des 5 Étapes d'Expansion & Comparateur de Quotage
+
+Observez pas à pas comment une variable contenant des espaces et une étoile (`"Rapport Final *.txt"`) est transformée par les 5 étapes du parseur selon que vous utilisez `"..."`, `'...'` ou aucun guillemet :
+
+::: {.card-window}
+#### Visualiseur des 5 Expansions Bash & Règles de Quotage {.bi-braces-asterisk}
+
+:::: {#shell-exp-sim}
+::::
+:::
+
+```{ojs}
+//| output: false
+aptitek.createShellExpansionSimulator("#shell-exp-sim")
+```
+
+::: {.lx-brique-nav}
+[⬅️ Brique 5.3 : Surveillance Temps Réel & Performance](surveillance-temps-reel-ressources.qmd)
+<span><strong>TP Isolé :</strong> <code>~/labs/brique-6.1/</code></span>
+[Brique 6.2 : Scripts Exécutables, Shebang & Paramètres ➡️](scripts-executables-et-parametres.qmd)
+:::

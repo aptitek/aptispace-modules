@@ -1,0 +1,103 @@
+---
+title: "Atelier Hors-Graphe : Virtualisation & Installation d'OS"
+icon: "🖥️"
+bibliography: bibliography.bib
+categories:
+  - Linux
+  - Virtualisation
+  - "OS & Amorçage"
+  - Administration
+description: "Atelier autonome — Créer une machine virtuelle VirtualBox, installer une distribution GNU/Linux (elementary OS, Ubuntu, Debian, Fedora), compiler les Guest Additions et configurer NetworkManager."
+---
+
+Placé volontairement **hors du graphe principal** pour ne jamais imposer de commandes d'administration obscures à la première heure de cours, cet atelier peut être suivi de deux façons complémentaires : comme **guide préparatoire « clé en main »** avant la formation, ou comme **TP de synthèse finale après le Chapitre 8** — moment où chaque commande exécutée prend 100 % de son sens mécanique [@virtualbox_user_manual; @ward2014_how_linux_works] !
+
+## 📦 Étape 1 : Créer et Dimensionner la Machine Virtuelle (VirtualBox)
+
+Un **hyperviseur de type 2** comme **Oracle VirtualBox** (ou *QEMU/KVM + Virt-Manager* sous Linux) émule un ordinateur complet dans une fenêtre isolée sans aucun risque pour votre système hôte [@virtualbox_user_manual] :
+
+::: {.row gap=4 mb=4}
+:::: {.col span=6}
+::::: {.card}
+#### Allocation Matérielle Recommandée {.bi-sliders}
+
+1. **Image ISO :** téléchargez l'ISO officielle de la distribution cible (**elementary OS**, Ubuntu Desktop/Server, Debian ou Fedora).
+2. **Processeur & RAM :** allouez **2 à 4 cœurs CPU** (activez VT-x / AMD-V) et **4 Go de RAM** (`4096 Mo`, sans dépasser 50 % de la RAM physique de l'hôte).
+3. **Disque virtuel :** **25 à 40 Go** en allocation dynamique (`.vdi`), puis attachez le fichier `.iso` dans le lecteur optique virtuel avant de démarrer.
+:::::
+::::
+
+:::: {.col span=6}
+::::: {.card}
+#### Partitionnement lors de l'Installation {.bi-hdd}
+
+- **Mode débutant / poste de travail :** sélectionnez le **partitionnement guidé sur tout le disque virtuel** (crée automatiquement la partition EFI FAT32 + la racine `/` en `ext4`, sans toucher au vrai disque de votre PC !).
+- **Mode avancé (acquis Brique 7.1) :** partitionnement manuel GPT séparant `/boot/efi` (`512 Mo`), `/` (`20 Go` `ext4`), `swap` (`2 Go`) et `/home` (reste de l'espace) pour pouvoir réinstaller l'OS sans effacer les données utilisateurs !
+:::::
+::::
+:::
+
+## 🔧 Étape 2 : Installer les Guest Additions et les Outils Essentiels
+
+Une fois connecté dans la nouvelle machine (et l'ISO d'installation éjectée), l'installation des **Additions Invité (*Guest Additions*)** apporte le redimensionnement automatique plein écran, le presse-papiers bidirectionnel et les dossiers partagés [@virtualbox_user_manual] :
+
+```bash
+# 1. Mettre à jour le système et installer les outils de base + compilateur de modules noyau :
+#    (Exemple sur elementary OS / Ubuntu / Debian ; équivalent dnf sur Fedora)
+sudo apt update && sudo apt upgrade -y
+sudo apt install -y build-essential dkms linux-headers-$(uname -r) bzip2 tar tree
+
+# 2. Dans le menu de la fenêtre VirtualBox : Périphériques -> Insérer l'image CD des Additions Invité
+#    Puis se rendre dans le point de montage du CD virtuel et lancer l'installateur :
+cd /media/"$(whoami)"/VBox_GAs_*
+sudo ./VBoxLinuxAdditions.run
+
+# 3. Redémarrer proprement pour activer les nouveaux modules noyau (.ko) :
+sudo reboot
+
+```
+
+## 🌐 Étape 3 : Choisir le Mode Réseau et Dépanner `NetworkManager`
+
+Dans certains environnements virtualisés (notamment constaté sur certaines versions d'**elementary OS** / dérivés Ubuntu Desktop), l'interface Ethernet virtuelle apparaît grisée ou *« non gérée »* (*unmanaged*) [@elementary_os_nm_pr745]. La correction tient en deux lignes dans `/etc/NetworkManager/NetworkManager.conf` :
+
+```ini
+[keyfile]
+unmanaged-devices=none
+```
+
+```bash
+# Appliquer le correctif puis relancer proprement le service réseau :
+sudo nano /etc/NetworkManager/NetworkManager.conf
+sudo systemctl restart NetworkManager
+ip a
+
+```
+
+## 🧪 Simulateur : Modes Réseau VirtualBox (`NAT`, `Pont`, `Privé Hôte`) & Correctif Réseau
+
+Comparez les trois architectures réseau d'une machine virtuelle (accès Internet, redirection du port SSH `2222` en NAT, visibilité LAN en mode Pont) et testez le diagnostic `unmanaged-devices` :
+
+::: {.card-window}
+#### Configurateur Réseau VirtualBox & Diagnostic Invité {.bi-pc-display}
+
+:::: {#vm-net-sim}
+::::
+:::
+
+```{ojs}
+//| output: false
+aptitek.createVmNetworkSetupSimulator("#vm-net-sim")
+```
+
+::: {.callout-note collapse="true"}
+#### Alternative légère sans VM complète : Conteneurs de TP & WSL 2
+
+Lorsque l'objectif pédagogique porte sur le Shell, les flux, les droits, les processus ou le scripting (Chapitres 1 à 6), démarrer un **conteneur Linux préconfiguré** (Docker / Dev Container Ubuntu) ou **WSL 2** sous Windows 11 divise par dix la consommation de mémoire vive et démarre en moins de deux secondes. Conservez en revanche une **vraie machine virtuelle** dès que vous manipulez le chargeur GRUB, le partitionnement de disques bruts ou des modules noyau (Chapitre 7) !
+:::
+
+::: {.lx-brique-nav}
+[⬅️ Brique 8.3 : Mise en Production d'un Service](deploiement-services-production.qmd)
+<span><strong>Atelier :</strong> <code>~/labs/atelier-vm/</code></span>
+[Aide-Mémoire GNU/Linux & Bash ➡️](cheatsheet.qmd)
+:::

@@ -1,0 +1,113 @@
+---
+title: "Hiérarchie FHS & Navigation Spatiale"
+icon: "🌳"
+bibliography: bibliography.bib
+categories:
+  - Linux
+  - "Système de Fichiers"
+  - POSIX
+  - "Commandes UNIX"
+description: "Brique 2.1 — Comprendre l'arbre unique inversé depuis la racine /, les repères spéciaux (., .., ~, /), les chemins absolus vs relatifs, le standard FHS et la navigation avec pwd, cd, ls -la et tree."
+---
+
+Sur Microsoft Windows, chaque support de stockage reçoit une lettre indépendante (`C:\`, `D:\`, `E:\`). Sous UNIX et GNU/Linux, quelle que soit votre distribution, **il n'existe aucune lettre de lecteur** : l'intégralité du système s'organise en **un unique arbre inversé** prenant racine dans le dossier **`/`**, seul répertoire de tout le système dépourvu de dossier parent [@polytech_aknine_grea_se_memo; @fhs_specification_linux_foundation].
+
+## 🧭 Repères Spéciaux et Chemins : Absolu vs Relatif
+
+Sous UNIX, la philosophie fondatrice affirme que **« tout est fichier »** (*Everything is a file*) : vos documents, les répertoires, mais aussi votre clavier, vos disques et les informations internes du noyau se présentent comme des nœuds de cette arborescence unique [@wiki_everything_is_a_file; @wiki_virtual_file_system].
+
+Pour se repérer et désigner un emplacement sans ambiguïté, quatre raccourcis universels et deux modes d'adressage suffisent [@polytech_aknine_grea_se_memo; @sorbonne_environnement_unix] :
+
+| Symbole  | Signification exacte                                                                      | Exemple d'utilisation                                        |
+| :------- | :---------------------------------------------------------------------------------------- | :----------------------------------------------------------- |
+| **`/`**  | **La racine (*root directory*)** tout en haut de l'arbre *(et séparateur entre dossiers)* | `cd /` place au sommet de l'arborescence                     |
+| **`~`**  | **Votre dossier personnel (*home*)**, ex. `/home/student`                                 | `cd ~` (ou `cd` tout seul !) ramène immédiatement chez soi   |
+| **`.`**  | **Le dossier courant** dans lequel vous vous trouvez à cet instant                        | `ls -la .` inspecte l'endroit actuel                         |
+| **`..`** | **Le dossier parent** (un étage plus haut vers la racine)                                 | `cd ..` remonte d'un cran (`cd ../..` remonte de deux crans) |
+
+::: {.row gap=4 mb=4}
+:::: {.col span=6}
+::::: {.card}
+#### Le Chemin Absolu [Coordonnée GPS]{.concept-badge .tag-primary} {.bi-geo-alt}
+
+Démarre **toujours par le caractère `/` de la racine** (ou `~` qui se développe en `/home/utilisateur`). Il mène exactement au même endroit, quel que soit votre dossier courant :
+
+```bash
+cd /var/log
+ls -la /etc
+
+```
+:::::
+::::
+
+:::: {.col span=6}
+::::: {.card}
+#### Le Chemin Relatif [Itinéraire local]{.concept-badge .tag-info} {.bi-sign-turn-right}
+
+Ne commence **jamais par `/`**. Il décrit le trajet à parcourir **à partir de votre position actuelle** (`.`) :
+
+```bash
+# Depuis /home/student, descend dans Documents/cours :
+cd Documents/cours
+# Remonte d'un étage puis entre dans labs :
+cd ../labs
+
+```
+:::::
+::::
+:::
+
+## 🏛️ Visite Guidée en Lecture Seule du Standard FHS
+
+Pour éviter que chaque distribution ne range ses fichiers au hasard, la Linux Foundation maintient le **Filesystem Hierarchy Standard (FHS 3.0)** [@fhs_specification_linux_foundation; @wiki_filesystem_hierarchy_standard] :
+
+| Répertoire          | Rôle standardisé (toutes distributions confondues)                                            | Règle d'or                                                          |
+| :------------------ | :-------------------------------------------------------------------------------------------- | :------------------------------------------------------------------ |
+| **`/home`**         | Dossiers personnels des utilisateurs humains (`/home/student`)                                | Votre espace de travail libre                                       |
+| **`/root`**         | Dossier personnel réservé à l'administrateur `root` *(ne pas confondre avec `/` !)*           | Inaccessible aux comptes standards                                  |
+| **`/etc`**          | Fichiers texte de **configuration** globale du système et des services                        | Lecture instructive, modification réservée à l'admin                |
+| **`/usr` & `/bin`** | Programmes exécutables (`/usr/bin`), bibliothèques (`/usr/lib`) et manuels (`/usr/share/man`) | Binaires partagés en lecture seule                                  |
+| **`/opt`**          | Logiciels tiers autonomes ajoutés hors arborescence standard                                  | Paquets éditeurs auto-contenus                                      |
+| **`/var`**          | Données **variables** en fonctionnement : journaux (`/var/log`), caches, files d'attente      | Surveiller sa croissance sur serveur                                |
+| **`/tmp`**          | Espace **temporaire** partagé par tous les programmes                                         | Souvent vidé automatiquement au redémarrage                         |
+| **`/boot`**         | Noyau exécutable (`vmlinuz`), image `initramfs` et chargeur d'amorçage                        | **Ne jamais éditer manuellement !** [@polytech_aknine_grea_se_memo] |
+| **`/dev`**          | Fichiers spéciaux représentant les **périphériques** matériels ou virtuels                    | Clavier, disques, `/dev/null`, `/dev/random`                        |
+| **`/proc`**         | Pseudo-système de fichiers **virtuel en RAM** exposant l'état en direct du noyau              | `0` octet sur disque, généré à la volée [@man_proc_5]               |
+
+::: {.callout-note collapse="true"}
+#### Pour aller plus loin : Pourquoi `ls -l /` affiche-t-il `bin -> usr/bin` (UsrMerge) ?
+
+Historiquement, `/bin` contenait les commandes minimales de secours sur un petit disque système et `/usr/bin` le reste des programmes sur un second disque. Sur la quasi-totalité des distributions modernes (Debian, Ubuntu, *elementary OS*, Fedora, Arch Linux), la réforme **UsrMerge** a unifié ces répertoires : `/bin`, `/sbin` et `/lib` sont désormais des raccourcis pointant directement vers `/usr/bin`, `/usr/sbin` et `/usr/lib` [@ostechnix_understanding_usr_merge; @pausecafe_debian_usrmerge].
+:::
+
+## 🔦 Les 4 Commandes d'Exploration Spatiale (`pwd`, `cd`, `ls`, `tree`)
+
+```bash
+pwd         # Print Working Directory : affiche le chemin absolu de votre position
+cd ~/labs   # Change Directory : déplace votre session (cd - revient au dossier précédent !)
+ls -lah     # List : -l (détails), -a (inclut les fichiers cachés débutant par '.'), -h (Ko/Mo/Go)
+tree -L 2 ~ # Affiche graphiquement l'arbre des sous-dossiers sur 2 niveaux de profondeur
+
+```
+
+## 🧪 Simulateur : Carte Interactive de l'Arbre FHS & Navigation `cd` / `ls`
+
+Cliquez sur n'importe quel répertoire de l'arbre ou testez les boutons `cd ~`, `cd ..`, `cd .` et l'option `-a` pour observer l'évolution de `pwd` et des fichiers cachés :
+
+::: {.card-window}
+#### Explorateur Spatial de l'Arborescence FHS 3.0 {.bi-folder2-open}
+
+:::: {#fhs-tree-sim}
+::::
+:::
+
+```{ojs}
+//| output: false
+aptitek.createFhsTreeSimulator("#fhs-tree-sim")
+```
+
+::: {.lx-brique-nav}
+[⬅️ Brique 1.3 : Grammaire d'une Commande & Manuel](grammaire-commandes-et-manuel.qmd)
+<span><strong>TP Isolé :</strong> <code>~/labs/brique-2.1/</code></span>
+[Brique 2.2 : Cycle de Vie des Fichiers & Globbing ➡️](cycle-de-vie-fichiers-globbing.qmd)
+:::

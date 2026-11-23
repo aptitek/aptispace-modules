@@ -1,0 +1,105 @@
+---
+title: "Périphériques, Disques, Montage & /etc/fstab"
+icon: "💽"
+bibliography: bibliography.bib
+categories:
+  - Linux
+  - Stockage
+  - "Système de Fichiers"
+  - Administration
+description: "Brique 7.1 — Inventorier le matériel (lspci, lsusb, lsblk, dmesg), distinguer périphériques caractères et blocs dans /dev, monter ext4 via mount et /etc/fstab, et diagnostiquer df -h, df -i et du -sh."
+---
+
+*(Cette branche Administration Système s'appuie directement sur les Chapitres 2, 4 et 5, indépendamment du Chapitre 6).* Comment Linux intègre-t-il un nouveau SSD NVMe ou une clé USB sans jamais créer de lecteur `D:\` ? En rattachant dynamiquement ce support à un dossier de l'arbre unique : c'est l'opération de **montage** [@man_mount_8; @ward2014_how_linux_works].
+
+## 🔌 Inventaire Matériel et Périphériques de `/dev` (`c` vs `b`)
+
+Pour interroger le matériel détecté par le noyau et le gestionnaire dynamique **`udev`** [@guide_udev_device_management; @polytech_aknine_grea_se_memo] :
+
+```bash
+lspci                   # Cartes branchées sur le bus PCIe (GPU, carte réseau, contrôleur NVMe)
+lsusb                   # Périphériques connectés en USB
+lsblk -f                # Arbre visuel des disques, partitions, types de systèmes de fichiers et UUID !
+sudo dmesg | tail -n 20 # Derniers messages matériels du tampon noyau (branchement à chaud, erreurs disque)
+
+```
+
+Dans `/dev`, `ls -l` révèle deux familles de fichiers spéciaux et trois générateurs virtuels incontournables [@wiki_device_file; @wolfware_char_device_drivers_sync] :
+
+::: {.row gap=4 mb=4}
+:::: {.col span=6}
+::::: {.card}
+#### Mode Caractère (`c`) & Générateurs Virtuels {.bi-Cpu}
+
+Flux continus lus ou écrits **octet par octet** sans adressage par bloc (terminaux `/dev/pts/0`, port série, et pseudo-périphériques noyau) [@man_random_7; @amedee_diff_dev_null_vs_dev_zero] :
+
+- **`/dev/null`** : absorbe tout en écriture, renvoie immédiatement `EOF` en lecture.
+- **`/dev/zero`** : produit une suite infinie d'octets nuls (`0x00`, idéal pour initialiser une image disque vierge !).
+- **`/dev/urandom` & `/dev/random`** : générateurs cryptographiques d'octets aléatoires du noyau [@polytech_aknine_grea_se_memo; @man_random_7].
+:::::
+::::
+
+:::: {.col span=6}
+::::: {.card}
+#### Mode Bloc (`b`) : Disques & Partitions {.bi-device-ssd}
+
+Périphériques de stockage adressables par **blocs de taille fixe** avec cache mémoire noyau [@course_filesystems_part1] :
+
+- **`/dev/sda`**, `/dev/sdb` (`sda1`, `sda2`…) : disques SATA, SCSI ou clés USB.
+- **`/dev/nvme0n1`** (`nvme0n1p1`, `nvme0n1p2`…) : SSD modernes sur bus NVMe.
+- **`/dev/loop0`** : permet de monter un simple fichier image `.img` comme s'il s'agissait d'un vrai disque physique !
+:::::
+::::
+:::
+
+## 🛠️ Du Disque Brut au Montage Persistant (`ext4`, `mount`, `/etc/fstab`)
+
+Rendre un nouveau disque utilisable suit toujours **4 étapes universelles** sur toutes les distributions [@uefi_spec_gpt_disk_layout; @man_mount_8; @man_fstab_5] :
+
+1. **Partitionner (`fdisk` ou `parted`) :** découper le disque avec une table moderne **GPT** (*GUID Partition Table*, standard UEFI).
+2. **Formater (`mkfs`) :** créer les tables d'inodes et de blocs d'un système de fichiers, typiquement **`ext4`** (`sudo mkfs.ext4 /dev/sdb1`) — ou `xfs` / `btrfs`.
+3. **Monter à chaud (`mount` / `umount`) :** rattacher la partition à un dossier vide existant :
+   ```bash
+   sudo mkdir -p /mnt/data
+   sudo mount /dev/sdb1 /mnt/data # Le contenu du disque apparaît dans /mnt/data !
+   sudo umount /mnt/data          # Toujours démonter proprement avant retrait (lsof /mnt/data si occupé !)
+
+   ```
+
+1. **Rendre persistant au démarrage dans `/etc/fstab`** (en ciblant toujours l'**`UUID`** invariant donné par `lsblk -f` ou `sudo blkid` plutôt qu'un nom `/dev/sdb1` susceptible de changer d'ordre !) [@man_fstab_5] :
+   ```text
+   # <Identifiant UUID>                     <Point>    <Type>  <Options>        <Dump> <Pass>
+   UUID=8f3a12b0-4c91-4e7a-9b10-123456789abc /mnt/data  ext4    defaults,nofail  0      2
+   ```
+   *(Règle de survie : testez **toujours** votre fichier `/etc/fstab` immédiatement avec **`sudo mount -a`** et ajoutez `nofail` sur les disques secondaires pour ne jamais bloquer le démarrage de la machine !).*
+
+## 🩺 Diagnostiquer une Saturation : Blocs (`df -h`), Inodes (`df -i`) et Dossiers (`du -sh`)
+
+```bash
+df -h         # Espace libre/occupé en Go par partition montée (Disk Free human-readable)
+df -i         # Quota d'INODES libres/occupés ! (Millions de petits fichiers = "No space left" à 40% en Go !)
+du -sh /var/* # Taille cumulée de chaque sous-dossier pour démasquer le coupable (Disk Usage summary)
+
+```
+
+## 🧪 Simulateur : Rattachement `mount` / `fstab` & Crise `df -h` vs `df -i`
+
+Montez/démontez une partition sur `/mnt/data` et comparez le diagnostic d'un disque saturé en gigaoctets face au piège célèbre de l'épuisement d'inodes :
+
+::: {.card-window}
+#### Atelier Stockage : Partitions GPT, Montage & Inodes {.bi-hdd-fill}
+
+:::: {#storage-mount-sim}
+::::
+:::
+
+```{ojs}
+//| output: false
+aptitek.createStorageMountSimulator("#storage-mount-sim")
+```
+
+::: {.lx-brique-nav}
+[⬅️ Brique 6.3 : Codes de Retour `$?`, Tests & Boucles](codes-retour-tests-et-boucles.qmd)
+<span><strong>TP Isolé :</strong> <code>~/labs/brique-7.1/</code></span>
+[Brique 7.2 : Archives `tar` & Gestionnaires de Paquets ➡️](archives-et-gestionnaires-paquets.qmd)
+:::

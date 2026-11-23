@@ -1,0 +1,72 @@
+---
+title: "Observabilité, Journaux journald / syslog & Audit"
+icon: "🕵️"
+bibliography: bibliography.bib
+categories:
+  - Linux
+  - "Observabilité & Logs"
+  - Sécurité
+  - Diagnostic
+description: "Brique 8.2 — Cartographier /var/log/ selon les distributions, interroger et filtrer le journal binaire systemd avec journalctl (-u, -f, -p, -b) et mener une enquête de sécurité SSH avec grep."
+---
+
+En administration système, **on ne devine jamais la cause d'une panne ou d'une intrusion : on lit les preuves horodatées laissées dans les journaux** (*logs*). Sous Linux moderne cohabitent deux mécanismes complémentaires : les **fichiers texte de `/var/log/`** et le **journal binaire indexé de `systemd`** [@openobserve_journald_vs_syslog; @freedesktop_systemd_man].
+
+## 🗺️ Cartographie de `/var/log/` (Vue Agnostique Inter-Distributions)
+
+Le démon historique `syslog` (`rsyslog` ou `syslog-ng`) écrit des fichiers texte brut dans `/var/log/`, régulièrement compressés en `.1.gz`, `.2.gz` par `logrotate` (que l'on peut décompresser en copie locale avec `gzip -d` ou inspecter directement avec `zgrep`) [@openobserve_journald_vs_syslog; @labex_linux_journey] :
+
+| Type d'événements                           | **Debian / Ubuntu / elementary OS** | **Fedora / RHEL / Rocky**             | **Universel `systemd` (dont Arch, Debian 12+, Fedora)** |
+| :------------------------------------------ | :---------------------------------- | :------------------------------------ | :------------------------------------------------------ |
+| **Activité globale du système**             | `/var/log/syslog`                   | `/var/log/messages`                   | **`sudo journalctl`**                                   |
+| **Authentifications (`ssh`, `sudo`, `su`)** | **`/var/log/auth.log`**             | **`/var/log/secure`**                 | **`sudo journalctl -u ssh`** *(ou `-u sshd`)*           |
+| **Messages matériels du noyau**             | `/var/log/kern.log` & `dmesg`       | `dmesg` & `/var/log/messages`         | **`sudo journalctl -k`**                                |
+| **Journaux applicatifs dédiés**             | `/var/log/nginx/`, `/var/log/apt/`  | `/var/log/nginx/`, `/var/log/dnf.log` | Dossiers dédiés dans `/var/log/`                        |
+
+## 🔎 Interroger Finement `systemd-journald` avec `journalctl`
+
+Parce qu'un fichier texte géant est lent à filtrer par date ou par service, **`systemd-journald`** collecte tous les flux `stdout`/`stderr` des démons ainsi que leurs métadonnées (`PID`, `UID`, unité) dans une base indexée interrogée avec **`journalctl`** [@freedesktop_systemd_man; @openobserve_journald_vs_syslog] :
+
+```bash
+sudo journalctl -xe                  # Saute directement aux dernières erreurs détaillées !
+sudo journalctl -f                   # Suit en TEMPS RÉEL les nouveaux événements (Ctrl+C pour quitter)
+sudo journalctl -u nginx.service     # Isole uniquement un service précis (-u = unit)
+sudo journalctl -p err -b            # Toutes les erreurs critiques (-p err) depuis le dernier boot (-b)
+sudo journalctl --since "1 hour ago" # Filtrage temporel naturel (ou "2026-11-23 03:00:00")
+
+```
+
+## 🛡️ Enquête de Sécurité Concrète : Traquer les Tentatives d'Intrusion SSH
+
+Dès qu'une machine expose un port SSH sur un réseau, des robots scannent et testent des milliers de mots de passe (*brute-force*). En combinant vos acquis du Chapitre 3 (`grep`, `cut`, `sort`, `uniq -c`) et du Chapitre 4 (`sudo`), vous pouvez mener un audit forensique immédiat [@labex_linux_journey; @guide_ssh_hardening_best_practices] :
+
+```bash
+# 1. Repérer toutes les traces liées à SSH dans le journal d'authentification :
+sudo grep -i ssh /var/log/auth.log
+
+# 2. Extraire et classer les adresses IP responsables d'échecs de mot de passe :
+sudo grep "Failed password" /var/log/auth.log | grep -Eo '([0-9]{1,3}\.){3}[0-9]{1,3}' | sort | uniq -c | sort -rn
+
+```
+
+## 🧪 Simulateur : Console d'Investigation `journalctl` & Audit Forensique SSH
+
+Filtrez en direct les événements multi-services par unité (`-u`) et par niveau de gravité (`-p err`) pour isoler à la fois une rafale d'attaques SSH et une erreur de syntaxe de configuration :
+
+::: {.card-window}
+#### Console Forensique journalctl & Chasse d'Intrusions SSH {.bi-search}
+
+:::: {#log-forensics-sim}
+::::
+:::
+
+```{ojs}
+//| output: false
+aptitek.createLogForensicsSimulator("#log-forensics-sim")
+```
+
+::: {.lx-brique-nav}
+[⬅️ Brique 8.1 : Configuration Réseau, `iproute2` & SSH](reseau-diagnostic-et-ssh.qmd)
+<span><strong>TP Isolé :</strong> <code>~/labs/brique-8.2/</code></span>
+[Brique 8.3 : Mise en Production d'un Service ➡️](deploiement-services-production.qmd)
+:::

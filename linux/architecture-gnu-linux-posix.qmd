@@ -1,0 +1,135 @@
+---
+title: "Architecture GNU/Linux & Norme POSIX"
+icon: "🐧"
+bibliography: bibliography.bib
+categories:
+  - Linux
+  - "Noyau Linux"
+  - POSIX
+  - Architecture
+description: "Brique 1.1 — Retracer la filiation UNIX, GNU et Linux, distinguer Espace Noyau (Ring 0) et Espace Utilisateur (Ring 3), comprendre le contrat POSIX et l'anatomie d'une distribution."
+---
+
+Lorsque vous ouvrez une fenêtre noire pour taper du texte sous Linux, **à qui parlez-vous réellement ?** Avant de manipuler la moindre commande ou le moindre fichier, construisons une carte mentale limpide des briques logicielles qui composent un système d'exploitation libre moderne [@ward2014_how_linux_works; @tanenbaum_bos_modern_os].
+
+## ⏳ D'UNIX à GNU/Linux : Trois Révolutions Croisées
+
+Linux n'est pas né ex nihilo en 1991 : il est le point de convergence entre l'architecture **UNIX** des laboratoires Bell, les outils libres du **projet GNU** et un **noyau** écrit par un étudiant finlandais [@ritchie_thompson_unix_1974; @salus_unix_evolution_standardization; @labex_linux_journey].
+
+::: {.timeline .vertical}
+
+:::: {.event data-label="1969 — 1973"}
+::::: {.card}
+#### Naissance d'UNIX aux Bell Labs & Réécriture en C {.bi-cpu}
+
+Ken Thompson et Dennis Ritchie conçoivent **UNIX** en misant sur le partage de temps multi-utilisateurs et la simplicité modulaire. En **1973**, sa réécriture en langage **C** brise l'adhérence au matériel : un système d'exploitation devient enfin **portable** d'un processeur à un autre [@ritchie_thompson_unix_1974; @wiki_unix].
+:::::
+::::
+
+:::: {.event data-label="1983 — 1989"}
+::::: {.card}
+#### Le Projet GNU & la Licence GPL {.bi-unlock}
+
+Face à la fermeture commerciale des UNIX propriétaires, Richard Stallman lance le **projet GNU** (*GNU's Not Unix*) en 1983 puis publie la licence **GNU GPL** en février 1989 [@wiki_projet_gnu; @stallman_free_software_impact_baidu]. En 1990, compilateur (`gcc`), bibliothèque C (`glibc`), éditeurs et utilitaires de base sont prêts — il ne manque plus qu'un noyau stable.
+:::::
+::::
+
+:::: {.event data-label="1991 — 1992"}
+::::: {.card}
+#### Le Noyau Linux Adopte la GPL {.bi-git}
+
+À l'université d'Helsinki, **Linus Torvalds** publie en août 1991 un noyau libre initialement écrit pour processeur Intel 386 [@wiki_linux_kernel; @ssdnodes_histoire_noyau_linux]. Son passage sous licence **GPLv2** en **1992** scelle l'alliance avec les outils GNU : un système d'exploitation libre complet, **GNU/Linux**, est né [@wiki_gnu_linux_naming_controversy].
+:::::
+::::
+
+:::: {.event data-label="1988 — 2024"}
+::::: {.card}
+#### Standardisation POSIX (IEEE 1003.1) {.bi-patch-check}
+
+Pour éviter la fragmentation entre variantes d'UNIX, l'IEEE et l'Open Group publient la norme **POSIX** (*Portable Operating System Interface*), régulièrement révisée jusqu'à **POSIX.1-2024 (Issue 8)** [@ieee_1003_1_2024; @wiki_single_unix_specification_src108].
+:::::
+::::
+
+:::
+
+## 🛡️ Espace Noyau (Kernel Space) vs Espace Utilisateur (User Space)
+
+Pour empêcher qu'un navigateur web buggé n'écrase la mémoire d'un autre programme ou ne détruise le disque dur, le processeur divise matériellement l'exécution en **anneaux de protection** (*protection rings*) [@wiki_anneau_de_protection; @blaess_interactions_noyau_materiel].
+
+::: {.row gap=4 mb=4}
+:::: {.col span=6}
+::::: {.card}
+#### Espace Noyau — Ring 0 [Privilégié]{.concept-badge .tag-danger} {.bi-shield-shaded}
+
+Le **noyau Linux** (*Kernel*) est l'unique programme autorisé à dialoguer directement avec le matériel électronique [@kernel_doc_introduction; @iut_m1101_intro_os] :
+
+- **Ordonnancement CPU** : partage équitable des cœurs entre tâches.
+- **Mémoire virtuelle (MMU)** : isole hermétiquement la RAM de chaque programme.
+- **Pilotes & Système de fichiers virtuel (VFS)** : abstrait SSD, clés USB, claviers et cartes réseau.
+:::::
+::::
+
+:::: {.col span=6}
+::::: {.card}
+#### Espace Utilisateur — Ring 3 [Cloisonné]{.concept-badge .tag-primary} {.bi-window-stack}
+
+Toutes vos applications (interpréteur de commandes, éditeur de texte, serveur web, interface graphique) tournent en **mode non privilégié** [@ward2014_how_linux_works; @love2010_linux_system_programming] :
+
+- Interdiction matérielle d'accéder directement aux ports d'entrée/sortie ou à la RAM d'autrui.
+- Obligation de formuler une demande officielle au noyau : un **appel système** (*system call* ou *syscall*), généralement via la bibliothèque C standard (`glibc` ou `musl`) [@sourceware_glibc_syscall_wrappers].
+:::::
+::::
+:::
+
+::: {.callout-note collapse="true"}
+#### Pour aller plus loin : Noyau Monolithique Modulaire vs Micro-Noyau
+
+En architecture des systèmes d'exploitation, deux grandes écoles s'opposent [@tanenbaum_bos_modern_os; @windriver_monolithic_microkernel] :
+
+- **Le micro-noyau** (ex. *Minix 3*, *QNX*, *seL4*) ne conserve en Ring 0 que le strict minimum (ordonnanceur et messagerie inter-processus *IPC*) et déporte pilotes et systèmes de fichiers en Ring 3. Si un pilote plante, il redémarre sans figer l'OS, mais chaque lecture disque coûte plusieurs allers-retours IPC [@paper_monolithic_vs_microkernel].
+- **Le noyau monolithique modulaire** choisi par **Linux** exécute pilotes, mémoire, VFS et pile réseau ensemble en Ring 0 pour une **performance maximale** sans copie superflue, tout en permettant de charger et décharger dynamiquement à chaud des extensions appelées **modules noyau** (`.ko`) selon le matériel détecté [@gaulmin_noyau_linux_pilotes; @ssdnodes_histoire_noyau_linux].
+:::
+
+## 🧪 Simulateur : Franchissement Ring 3 → Ring 0 & Appels Système POSIX
+
+Testez concrètement comment une opération applicative traverse la bibliothèque C et la frontière `syscall`, ou ce qui se produit lorsqu'un programme tente de court-circuiter le noyau :
+
+::: {.card-window}
+#### Anneaux CPU, Appels Système & Architecture Noyau {.bi-layers}
+
+:::: {#kernel-syscall-sim}
+::::
+:::
+
+```{ojs}
+//| output: false
+aptitek.createKernelSyscallSimulator("#kernel-syscall-sim")
+```
+
+## 📜 Le Contrat POSIX et l'Anatomie d'une Distribution
+
+Pourquoi apprendre la ligne de commande aujourd'hui vous permet-il de piloter aussi bien un serveur **Debian**, un poste **Fedora**, un conteneur **Alpine**, un cluster **Red Hat**, un routeur embarqué ou même **macOS** et **FreeBSD** ? Grâce à la norme **POSIX** [@ieee_1003_1_2024; @qnx_magic_of_posix_compliance] :
+
+- **Côté programmation C :** elle standardise les appels système fondamentaux (`open`, `read`, `write`, `fork`, `exec`, `stat`) [@kerrisk_tlpi_2010; @stevens_rago_apue_src9].
+- **Côté ligne de commande :** elle fixe la grammaire du langage shell (`sh`) et le comportement d'une centaine d'utilitaires standards [@posix_utility_conventions_sec12; @tatref_posix_conventions].
+
+Une **distribution Linux** (*distro*) assemble autour du même noyau Linux (*upstream* sur `kernel.org`) un ensemble cohérent de composants en espace utilisateur (*downstream*) [@wiki_linux_distribution; @opensource_what_is_upstream_downstream] :
+
+| Famille majeure             | Représentants courants                        | Philosophie de publication                                                                             | Cas d'usage privilégiés                                      |
+| :-------------------------- | :-------------------------------------------- | :----------------------------------------------------------------------------------------------------- | :----------------------------------------------------------- |
+| **Debian**                  | Debian, Ubuntu, **elementary OS**, Linux Mint | Versions fixes stables / LTS (*Long Term Support*) [@blog_debian_vs_arch_2026]                         | Serveurs critiques, postes de travail, cloud, enseignement   |
+| **Red Hat (RHEL)**          | Fedora, RHEL, Rocky Linux, AlmaLinux          | Fedora innovante en amont → RHEL certifiée 10 ans                                                      | Infrastructures d'entreprise, banques, datacenters           |
+| **Arch Linux**              | Arch Linux, EndeavourOS, SteamOS              | *Rolling Release* (mise à jour continue sans réinstallation) [@blog_debian_vs_arch_2026]               | Postes développeurs avancés, stations personnalisées         |
+| **Indépendantes / Légères** | openSUSE, Alpine Linux, NixOS, Gentoo         | Spécialisées (`musl` + BusyBox ultra-léger pour Alpine) [@oneuptime_posix_shell_scripting_portability] | Micro-conteneurs cloud, systèmes embarqués, reproductibilité |
+
+::: {.callout-tip}
+#### Ce qui change d'une distribution à l'autre… et ce qui ne change jamais !
+
+Seuls l'outil d'installation de logiciels, quelques conventions de configuration et l'habillage graphique (GNOME, KDE Plasma, Pantheon sur *elementary OS*) varient entre distributions [@lafabriquedunet_13_distributions_linux]. **Le noyau, les appels système, la logique POSIX, les flux et 95 % des commandes que vous allez maîtriser dans ce cours sont strictement identiques partout.**
+:::
+
+::: {.lx-brique-nav}
+[⬅️ Carte du Cursus & Parcours](parcours-et-graphe-progression.qmd)
+<span><strong>TP Isolé :</strong> <code>~/labs/brique-1.1/</code></span>
+[Brique 1.2 : Terminal, Console, TTY & Shell ➡️](terminal-console-tty-shell.qmd)
+:::

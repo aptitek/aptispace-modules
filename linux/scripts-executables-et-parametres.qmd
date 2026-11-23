@@ -1,0 +1,68 @@
+---
+title: "Structure d'un Script Exécutable, Shebang & Paramètres"
+icon: "📜"
+bibliography: bibliography.bib
+categories:
+  - Linux
+  - "Scripting Bash"
+  - Automatisation
+  - POSIX
+description: "Brique 6.2 — Comprendre le nombre magique du shebang (#! 0x23 0x21), choisir entre #!/bin/sh POSIX et #!/bin/bash, activer chmod +x et exploiter $0, $1, $#, \"$@\", $$ et read."
+---
+
+Un script Shell n'a rien de magique : c'est un simple fichier texte rassemblant les commandes que vous maîtrisez déjà, rendu autonome grâce à deux ingrédients que nous connaissons désormais : un **en-tête d'interpréteur** lu par le noyau et le **droit d'exécution `x`** posé sur son inode (vu en [Brique 4.2](permissions-posix-et-bits-speciaux.qmd)) [@wiki_shebang_unix; @croci_demystifying_shebang].
+
+## 🧬 Le Shebang (`#!`) : Comment le Noyau Choisit le Bon Interpréteur
+
+Lorsqu'un fichier muni du droit `x` (`chmod +x mon_script.sh` ou `chmod 700 mon_script.sh`) est invoqué via **`./mon_script.sh`** *(le préfixe `./` indique explicitement le dossier courant puisque `.` n'est pas dans `$PATH` !)*, l'appel système `execve()` inspecte ses deux tout premiers octets [@wiki_shebang_unix; @croci_demystifying_shebang] :
+
+- S'il lit le nombre magique ASCII **`0x23 0x21`** — c'est-à-dire les deux caractères **`#!`** appelés **shebang** (*sharp + bang*) — le noyau lance automatiquement l'interpréteur indiqué juste derrière en lui passant le chemin du script en argument !
+
+| En-tête de 1re ligne                           | Signification et portabilité inter-distributions [@oneuptime_posix_shell_scripting_portability; @datapm_portabilite_scripts_shell]                                                                                                                                      |
+| :--------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **`#!/bin/sh`**                                | **Portabilité POSIX maximale :** s'exécute sans modification sur `dash` (Debian, Ubuntu, *elementary OS*), `ash` (Alpine / BusyBox), `ksh` (AIX / Solaris), `sh` (FreeBSD / macOS) et `bash` en mode POSIX [@gnu_bash_posix_mode; @baeldung_dash_vs_bash_performance] ! |
+| **`#!/bin/bash`** *(ou `#!/usr/bin/env bash`)* | Requiert explicitement **GNU Bash** pour exploiter ses extensions confortables (`[[ ... ]]`, tableaux…). `#!/usr/bin/env bash` cherche `bash` dynamiquement dans `$PATH` (pratique sur BSD, macOS ou NixOS) [@serverfault_bin_sh_vs_bin_bash_portability].              |
+
+## 🎯 Variables Spéciales de Position et Saisie Interactive (`read`)
+
+Pour qu'un même script traite n'importe quel fichier sans avoir à modifier son code, on lui transmet des **paramètres sur la ligne de commande** (`./deploy.sh rapport.pdf prod`) accessibles via des variables spéciales [@geeksforgeeks_positional_parameters_shell; @cooper_abs_guide_tldp] :
+
+|     Variable    | Valeur contenue                                               | Bonnes pratiques                                                                                        |
+| :-------------: | :------------------------------------------------------------ | :------------------------------------------------------------------------------------------------------ |
+|     **`$0`**    | Le nom ou chemin d'appel du script lui-même (`./deploy.sh`)   | Utile pour afficher un message d'aide `Usage: $0 <fichier>`                                             |
+| **`$1` … `$9`** | Le 1er, 2e… 9e argument passé au script *(au-delà : `${10}`)* | Toujours entourer de guillemets doubles : `"$1"` !                                                      |
+|     **`$#`**    | Le **nombre total** d'arguments reçus                         | Permet de vérifier qu'aucun paramètre obligatoire ne manque                                             |
+|    **`"$@"`**   | **La liste exacte de tous les arguments séparés**             | **Toujours utiliser `"$@"`** (avec guillemets !) pour préserver les espaces internes de chaque argument |
+|     **`$$`**    | Le numéro **`PID`** du processus exécutant le script          | Pratique pour nommer un fichier temporaire unique `/tmp/job_$$.tmp`                                     |
+
+Pour dialoguer avec l'utilisateur en cours d'exécution, associez **`read`** (`-r` évite d'interpréter les `\`, `-p` affiche une invite sur la même ligne) et **`echo`** [@cooper_abs_guide_tldp] :
+
+```bash
+#!/usr/bin/env bash
+echo "Script $0 démarré (PID $$) avec $# argument(s)."
+read -r -p "Entrez votre prénom : " prenom
+echo "Bonjour, $prenom !"
+
+```
+
+## 🧪 Simulateur : Décodeur d'Exécution Shebang (`0x23 0x21`) & `"$@"` vs `"$*"`
+
+Testez différentes invocations de script (avec espaces dans les arguments, mode POSIX `#!/bin/sh`, ou zéro argument) et observez comment le noyau remplit `$0`, `$#`, `$$` et pourquoi `"$@"` surpasse `$*` :
+
+::: {.card-window}
+#### Inspecteur Shebang & Variables Spéciales de Script {.bi-code-square}
+
+:::: {#script-args-sim}
+::::
+:::
+
+```{ojs}
+//| output: false
+aptitek.createScriptArgsSimulator("#script-args-sim")
+```
+
+::: {.lx-brique-nav}
+[⬅️ Brique 6.1 : Environnement du Shell, Variables & Quotage](environnement-variables-et-quotage.qmd)
+<span><strong>TP Isolé :</strong> <code>~/labs/brique-6.2/</code></span>
+[Brique 6.3 : Codes de Retour `$?`, Tests & Boucles ➡️](codes-retour-tests-et-boucles.qmd)
+:::

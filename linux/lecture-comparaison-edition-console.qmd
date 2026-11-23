@@ -1,0 +1,85 @@
+---
+title: "Lecture Paginée, Comparaison & Édition en Console"
+icon: "📝"
+bibliography: bibliography.bib
+categories:
+  - Linux
+  - "Commandes UNIX"
+  - Terminal
+  - "Bash & CLI"
+description: "Brique 3.1 — Adapter l'outil de lecture à la taille du fichier (cat, more, less, head, tail, wc, diff) et éditer sereinement en console avec nano et les modes de Vim."
+---
+
+Sur un serveur distant ou dans un conteneur minimaliste, aucune fenêtre LibreOffice ou VS Code ne s'ouvrira : tout est configuré, inspecté et diagnostiqué sous forme de **fichiers texte brut** directement dans le terminal [@ward2014_how_linux_works; @framabook_ligne_de_commande]. Encore faut-il choisir le bon outil selon que le fichier compte 10 lignes ou 10 millions !
+
+## 🔭 Inspecter, Mesurer et Comparer sans Ouvrir d'Éditeur
+
+Taper `cat` sur un journal système de 2 Go inonde votre terminal pendant plusieurs minutes. Adaptez systématiquement votre commande au besoin [@polytech_aknine_grea_se_memo; @penguingym_text_stream_filters] :
+
+| Commande                    | Usage optimal                                                                                                                                                | Options clés à connaître                                                                                                                                                        |
+| :-------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **`cat fichier`**           | Afficher d'un bloc un **petit fichier** *(ou concaténer `cat f1 f2`)*                                                                                        | **`-n`** numérote toutes les lignes affichées                                                                                                                                   |
+| **`less fichier`**          | Explorer confortablement un **long fichier** page par page *(amélioration moderne de `more` : autorise le retour en arrière et ne charge pas tout en RAM !)* | **`Espace`** / **`b`** (page suiv./préc.), **`/texte`** puis **`n`/`N`** (chercher), **`g`/`G`** (début/fin), **`h`** (aide), **`q`** (quitter) [@polytech_aknine_grea_se_memo] |
+| **`head -n 5 fichier`**     | Lire uniquement les **5 premières lignes** (ex. vérifier l'en-tête d'un CSV)                                                                                 | Par défaut sans `-n`, affiche les `10` premières lignes                                                                                                                         |
+| **`tail -n 5 fichier`**     | Lire uniquement les **5 dernières lignes** (les événements les plus récents !)                                                                               | **`tail -f fichier`** (*follow*) suit en direct chaque nouvelle ligne ajoutée (`Ctrl+C` ou `q` selon l'outil pour quitter)                                                      |
+| **`wc fichier`**            | Compter **lignes, mots et octets** (*Word Count*)                                                                                                            | **`wc -l`** (nombre de lignes seul), `-w` (mots), `-c` (octets), `-m` (caractères UTF-8)                                                                                        |
+| **`diff -u v1.txt v2.txt`** | Comparer ligne à ligne deux versions d'un fichier                                                                                                            | **`-u`** (*unified*) produit le format universel clair avec contexte `-` (retiré) et `+` (ajouté)                                                                               |
+
+## ✏️ Survivre et Produire dans un Éditeur Terminal : `nano` et `Vim`
+
+Deux familles d'éditeurs cohabitent sur la quasi-totalité des systèmes UNIX et distributions GNU/Linux [@man_vim_nano; @labex_linux_journey] :
+
+::: {.row gap=4 mb=4}
+:::: {.col span=6}
+::::: {.card}
+#### `nano` — L'Éditeur Immédiat [Débutant-Friendly]{.concept-badge .tag-success} {.bi-pencil-square}
+
+Vous tapez directement votre texte dès l'ouverture (`nano notes.txt`), et ses raccourcis restent affichés en permanence en bas de l'écran (où le symbole **`^`** signifie la touche **`Ctrl`**) :
+
+- **`Ctrl + O`** (*Write Out*) puis `Entrée` : **Enregistrer** le fichier.
+- **`Ctrl + X`** (*Exit*) : **Quitter** `nano` (propose d'enregistrer si modifié).
+- **`Ctrl + W`** (*Where Is*) : **Rechercher** un mot dans le texte.
+- **`Ctrl + K` / `Ctrl + U`** : couper la ligne entière / la recoller plus loin.
+:::::
+::::
+
+:::: {.col span=6}
+::::: {.card}
+#### `Vim` (`vi`) — Le Standard Universel Modal [Omniprésent]{.concept-badge .tag-primary} {.bi-lightning}
+
+Installé d'office sur quasiment 100 % des serveurs UNIX/Linux (et souvent ouvert automatiquement par certains outils système), **`Vim`** sépare la frappe de texte des commandes d'édition grâce à des **modes distincts** [@man_vim_nano] :
+
+- **Mode Normal (au lancement, et via `Échap`) :** chaque touche est un ordre rapide (`dd` coupe une ligne, `yy` copie, `p` colle, `u` annule, `/mot` cherche).
+- **Mode Insertion (via `i`, `a` ou `o`) :** vous écrivez normalement du texte comme dans `nano`.
+- **Mode Commande (via `:` depuis Normal) :** **`:w`** sauve, **`:wq`** sauve et quitte, **`:q!`** quitte immédiatement sans sauvegarder !
+:::::
+::::
+:::
+
+::: {.callout-note collapse="true"}
+#### Outils modernes présents sur de nombreux environnements de travail (`bat` et `micro`)
+
+En complément des standards POSIX universels (`cat`, `less`, `nano`, `vi`), de nombreux postes développeurs et conteneurs pédagogiques installent **`bat`** (remplaçant moderne de `cat`/`less` avec coloration syntaxique et numéros de lignes) ainsi que **`micro`** (éditeur console acceptant les raccourcis familiers `Ctrl+S` et `Ctrl+Q`). Connaissez néanmoins toujours `less`, `nano` et la sortie de secours `Échap` + `:q!` de `Vim` : eux seuls sont garantis sur n'importe quel serveur de production !
+:::
+
+## 🧪 Simulateur : L'Automate des Modes de `Vim` (Ne Plus Jamais Rester Coincé !)
+
+Testez l'enchaînement des touches `i`, `Échap`, `dd`, `:wq` et `:q!` pour comprendre visuellement pourquoi le **Mode Normal** est le pivot central de `Vim` :
+
+::: {.card-window}
+#### Automate Interactif des Modes de Vim {.bi-diagram-3}
+
+:::: {#vim-modal-sim}
+::::
+:::
+
+```{ojs}
+//| output: false
+aptitek.createVimModalSimulator("#vim-modal-sim")
+```
+
+::: {.lx-brique-nav}
+[⬅️ Brique 2.3 : Inodes POSIX, Horodatages & Liens](inodes-horodatages-et-liens.qmd)
+<span><strong>TP Isolé :</strong> <code>~/labs/brique-3.1/</code></span>
+[Brique 3.2 : Les 3 Flux Standard, Redirections & Pipes ➡️](flux-standard-redirections-pipes.qmd)
+:::

@@ -1,0 +1,55 @@
+---
+title: "Ressources, Standards Officiels & Bac à Sable TP"
+icon: "📚"
+bibliography: bibliography.bib
+categories:
+  - Linux
+  - POSIX
+  - Documentation
+  - Ressources
+description: "Portails normatifs (POSIX.1-2024, FHS 3.0, man7.org, GNU Manuals), ouvrages de référence, Linux Journey et guide d'utilisation des 24 TP isolés sous elementary OS ou conteneur."
+---
+
+Retrouvez ci-dessous l'ensemble des spécifications officielles, manuels de référence et supports open-source sur lesquels s'appuie ce cursus, ainsi que le mode d'emploi de votre **bac à sable de Travaux Pratiques** [@ieee_1003_1_2024; @kerrisk_tlpi_2010; @labex_linux_journey].
+
+## 🏛️ Spécifications Normatives & Documentation Primaire
+
+::: {.row gap=4 mb=4}
+:::: {.col span=4}
+::::: {.card}
+#### Standards & Noyau {.bi-patch-check}
+
+- [POSIX.1-2024 / Single UNIX Specification (IEEE & Open Group)](https://pubs.opengroup.org/onlinepubs/9799919799/) : norme officielle des appels système, utilitaires et du langage `sh` [@ieee_1003_1_2024].
+- [Filesystem Hierarchy Standard (FHS 3.0)](https://refspecs.linuxfoundation.org/FHS_3.0/fhs-3.0.html) : spécification de l'arborescence `/` par la Linux Foundation [@fhs_specification_linux_foundation].
+- [The Linux Kernel Documentation](https://docs.kernel.org/) : documentation officielle maintenue dans l'arbre du noyau [@kernel_doc_introduction].
+:::::
+::::
+
+:::: {.col span=4}
+::::: {.card}
+#### Manuels de Référence {.bi-book-half}
+
+- [Linux man-pages Project (`man7.org`)](https://man7.org/linux/man-pages/) : portail de référence maintenu par Michael Kerrisk (sections 1 à 8) [@man_man_pages_7].
+- [GNU Bash Reference Manual](https://www.gnu.org/software/bash/manual/) & [GNU Coreutils Manual](https://www.gnu.org/software/coreutils/manual/) : comportement exact des expansions et commandes [@gnu_bash_features_manual; @man_chmod_chown_1].
+- [ArchWiki — Pacman/Rosetta](https://wiki.archlinux.org/title/Pacman/Rosetta) : table de correspondance inter-distributions des gestionnaires de paquets [@archwiki_pacman_rosetta].
+:::::
+::::
+
+:::: {.col span=4}
+::::: {.card}
+#### Parcours & Ouvrages Clés {.bi-mortarboard}
+
+- [Linux Journey (LabEx Open-Source)](https://labex.io/linuxjourney) & son [dépôt GitHub](https://github.com/labex-labs/linuxjourney) : parcours interactif libre [@labex_linux_journey].
+- *How Linux Works* (Brian Ward, No Starch Press) [@ward2014_how_linux_works] & *Operating Systems: Three Easy Pieces* (Arpaci-Dusseau, libre en ligne) [@arpaci_dusseau_process_api].
+- *Pour aller plus loin avec la ligne de commande* (Framabook libre en français) [@framabook_ligne_de_commande] & *Abrégé Systèmes d'exploitation* (S. Aknine & A. Gréa) [@polytech_aknine_grea_se_memo].
+:::::
+::::
+:::
+
+## 🧪 Fonctionnement des Travaux Pratiques Isolés (`labs/linux`)
+
+Conformément au **contrat d'isolation sans circularité** présenté dans la [Carte du Cursus](parcours-et-graphe-progression.qmd), le dépôt de travaux pratiques (`labs/linux`) fonctionne directement sur **elementary OS** (basé sur Ubuntu LTS) comme dans son **Dev Container Ubuntu** prêt à l'emploi :
+
+1. **Génération instantanée des 24 bacs à sable isolés :** exécutez `bash scripts/init-labs.sh` pour peupler proprement `~/labs/brique-1.1/` jusqu'à `~/labs/brique-8.3/` (incluant journaux HTTP `access.log`, extraits d'audit `auth_sample.log`, arborescences témoins, fichiers aux extensions trompeuses et gabarits de configuration serveur).
+2. **Indépendance totale entre briques :** chaque dossier `~/labs/brique-X.Y/` contient déjà toutes ses données initiales et peut être réinitialisé à tout moment sans affecter les autres chapitres.
+3. **Auto-vérification intégrale :** le script `bash scripts/verify-labs.sh` teste automatiquement le bon fonctionnement de l'environnement et valide les solutions attendues sur un vrai système Linux.

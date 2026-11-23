@@ -1,0 +1,101 @@
+---
+title: "Inodes POSIX, Horodatages & Liens"
+icon: "🔗"
+bibliography: bibliography.bib
+categories:
+  - Linux
+  - "Système de Fichiers"
+  - "Inodes & Liens"
+  - POSIX
+description: "Brique 2.3 — Explorer l'anatomie d'un inode POSIX (stat, Nlinks), distinguer les trois horodatages atime, mtime et ctime, et maîtriser liens physiques (ln) vs liens symboliques (ln -s)."
+---
+
+Pourquoi la commande `mv` renomme-t-elle instantanément un film de 20 Go dans le même disque sans recopier le moindre octet ? Et comment un même fichier peut-il apparaître simultanément sous deux noms différents sans occuper le double d'espace ? Tout repose sur le cœur mécanique des systèmes de fichiers UNIX : le **nœud d'index**, ou **inode** [@ritchie_thompson_unix_1974; @polytech_aknine_grea_se_memo].
+
+## 🪪 Anatomie d'un Inode POSIX : le Nom n'est qu'une Étiquette !
+
+Sous Linux (`ext4`, `xfs`, `btrfs`), un fichier est séparé en trois réalités distinctes [@doc_vfs_superblock_inode_dentry_file; @article_linux_inodes_explained] :
+
+1. **L'entrée de répertoire (*dentry*) :** un répertoire n'est en réalité qu'un simple **carnet d'adresses à deux colonnes** associant un `nom humain` à un `numéro d'inode` (`ls -i` affiche ce numéro !).
+2. **L'inode (*Index Node*) :** la fiche d'identité officielle numérotée du fichier. Conformément à la norme POSIX, elle stocke toutes les métadonnées **sauf le nom du fichier** [@polytech_aknine_grea_se_memo; @man_stat_fstat_lstat_2] :
+   - Le **numéro d'inode** unique au sein de cette partition et l'identifiant du périphérique contenant le fichier ;
+   - La **taille exacte** en octets et les adresses des **blocs de données** sur le disque ;
+   - Les identifiants numériques du propriétaire (**`UID`**) et du groupe (**`GID`**), ainsi que le **mode** (type et permissions, que nous détaillerons au Chapitre 4) ;
+   - Les **trois horodatages** (`atime`, `mtime`, `ctime`) ;
+   - Le **compteur de liens physiques (`Nlinks`)** pointant vers cet inode !
+3. **Les blocs de données :** les casiers sur le SSD/disque contenant effectivement votre texte ou vos images.
+
+## ⏱️ Les Trois Horodatages POSIX (`atime`, `mtime`, `ctime`)
+
+La commande **`stat nom_fichier`** dévoile l'intégralité de l'inode, dont ses trois compteurs temporels souvent confondus [@polytech_aknine_grea_se_memo; @article_file_timestamps_atime_mtime_ctime] :
+
+| Horodatage                  | Signification exacte                               | Quand est-il mis à jour ?                                                                                                  | Inspection rapide avec `ls`                  |
+| :-------------------------- | :------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------- |
+| **`mtime`** *(Modify time)* | Dernière modification du **contenu**               | Ajout ou suppression d'octets dans le fichier *(ou `touch`)*                                                               | **`ls -l`** *(affichage par défaut)*         |
+| **`ctime`** *(Change time)* | Dernière modification de **l'inode (métadonnées)** | Changement de droits, de propriétaire, de compteur `Nlinks` *(et à chaque `mtime`)* — *ce n'est PAS la date de création !* | **`ls -lc`** [@polytech_aknine_grea_se_memo] |
+| **`atime`** *(Access time)* | Dernier **accès en lecture** au contenu            | Lecture du fichier *(optimisé en mode `relatime` sur les distributions actuelles pour ménager les SSD)*                    | **`ls -lu`** [@polytech_aknine_grea_se_memo] |
+
+## 🔀 Lien Physique (`ln`) vs Lien Symbolique (`ln -s`)
+
+Puisqu'un nom de fichier n'est qu'une flèche posée sur un inode, UNIX propose deux manières très différentes de relier plusieurs chemins [@polytech_aknine_grea_se_memo; @linuxize_hardlink_vs_symlink; @swissmakers_inodes_hardlinks_symlinks] :
+
+::: {.row gap=4 mb=4}
+:::: {.col span=6}
+::::: {.card}
+#### Lien Physique — L'Alias Égalitaire (`ln`) [Même Inode]{.concept-badge .tag-success} {.bi-link-45deg}
+
+```bash
+ln source.txt alias.txt
+
+```
+
+- Crée une **seconde étiquette dans le répertoire pointant vers le MÊME numéro d'inode** (`Nlinks` passe de `1` à `2`).
+- **Indiscernables :** il n'y a plus ni « vrai original » ni « copie ».
+- **Résiste à la suppression :** `rm source.txt` appelle `unlink(2)` [@man_unlink_2], ce qui retire simplement l'étiquette `source.txt` et ramène `Nlinks` à `1`. Tant que `Nlinks > 0`, vos données restent 100 % intactes via `alias.txt` !
+- **Limites :** impossible de traverser deux partitions différentes ni de cibler un dossier (pour éviter les boucles infinies dans l'arbre).
+:::::
+::::
+
+:::: {.col span=6}
+::::: {.card}
+#### Lien Symbolique — Le Raccourci (`ln -s`) [Inode Distinct]{.concept-badge .tag-primary} {.bi-box-arrow-up-right}
+
+```bash
+ln -s source.txt raccourci.txt
+
+```
+
+- Crée un **nouvel inode indépendant** de type `l` dont le seul contenu est la chaîne de caractères `"source.txt"`.
+- **Fragile si la cible disparaît :** si `source.txt` est supprimé ou déplacé, `raccourci.txt` pointe dans le vide et devient un **lien brisé** (*dangling symlink*) [@polytech_aknine_grea_se_memo].
+- **Atouts décisifs :** peut pointer vers un **dossier** et franchir librement les frontières entre **disques ou partitions** !
+:::::
+::::
+:::
+
+::: {.callout-tip}
+#### Mnémotechnique : dans quel ordre écrire `ln [-s] CIBLE NOMDULIEN` ?
+
+Exactement dans le **même ordre que `cp SOURCE DESTINATION`** ! On écrit toujours d'abord **ce qui existe déjà** (la cible vers laquelle on veut pointer), puis **le nom du nouveau lien** que l'on souhaite créer : `ln -s /tmp/dossier_existant ~/mon_raccourci`.
+:::
+
+## 🧪 Simulateur : Dentries, Inodes, `Nlinks` & Survie à la Suppression (`rm`)
+
+Rejouez pas à pas la création d'un lien physique et d'un lien symbolique suivie de `rm rapport.txt` pour observer en direct le compteur `Nlinks`, la mise à jour de `ctime` et l'apparition d'un lien symbolique brisé :
+
+::: {.card-window}
+#### Laboratoire d'Inodes POSIX : Liens Physiques vs Symboliques {.bi-diagram-2}
+
+:::: {#inode-link-sim}
+::::
+:::
+
+```{ojs}
+//| output: false
+aptitek.createInodeLinkSimulator("#inode-link-sim")
+```
+
+::: {.lx-brique-nav}
+[⬅️ Brique 2.2 : Cycle de Vie des Fichiers & Globbing](cycle-de-vie-fichiers-globbing.qmd)
+<span><strong>TP Isolé :</strong> <code>~/labs/brique-2.3/</code></span>
+[Brique 3.1 : Lecture Paginée, Comparaison & Édition ➡️](lecture-comparaison-edition-console.qmd)
+:::

@@ -1,0 +1,115 @@
+---
+title: "Codes de Retour $?, Tests [ vs [[ & Boucles"
+icon: "🔁"
+bibliography: bibliography.bib
+categories:
+  - Linux
+  - "Scripting Bash"
+  - Automatisation
+  - "Flux de Contrôle"
+description: "Brique 6.3 — Exploiter le code de retour $? et les opérateurs && / ||, comparer les tests POSIX [ et Bash [[, écrire des conditions if/elif/else et automatiser avec for, while et $((...))."
+---
+
+Comment un script sait-il si une sauvegarde vient de réussir ou d'échouer ? Sous UNIX, chaque commande terminée laisse derrière elle un **entier compris entre `0` et `255`** stocké dans la variable spéciale **`$?`** [@gnu_bash_exit_status; @cooper_abs_guide_tldp].
+
+## 🚦 Code de Retour `$?` et Enchaînements Rapides `&&` / `||`
+
+Attention au piège mental pour qui vient de Python ou du C : en Shell, **`0` signifie SUCCÈS (Vrai)** — car il n'y a qu'une seule façon que tout aille bien — tandis que **toute valeur non nulle (`1` à `255`) signale une ERREUR précise** [@gnu_bash_exit_status] !
+
+```bash
+mkdir /tmp/atelier && echo "Dossier créé (code $?)"
+ls /dossier_inexistant 2>/dev/null || echo "Échec détecté (code != 0)"
+
+```
+
+- **`cmd1 && cmd2` (*ET court-circuit*) :** n'exécute `cmd2` **que si `cmd1` a réussi (`$? == 0`)** [@janetakis_ampersand_semicolon; @resch_bash_short_circuit_eval].
+- **`cmd1 || cmd2` (*OU court-circuit*) :** n'exécute `cmd2` **que si `cmd1` a échoué (`$? != 0`)**.
+
+## ⚖️ Conditions `if / then / else / fi` et le Match `[ ... ]` vs `[[ ... ]]`
+
+Fondamentalement, **`if` ne teste pas un booléen : il exécute une commande et branche sur `then` si son code de retour vaut `0`** ! C'est pourquoi on peut tester directement n'importe quel utilitaire système rendu silencieux [@gnu_bash_conditional_constructs] :
+
+```bash
+if id "$utilisateur" >/dev/null 2>&1; then
+  echo "Le compte $utilisateur existe !"
+else
+  echo "Compte introuvable."
+fi
+
+```
+
+Pour tester des fichiers, des chaînes ou des entiers, deux syntaxes de crochets coexistent (toujours entourées d'**espaces internes obligatoires** !) [@serverfault_diff_double_single_brackets_bash; @stackoverflow_diff_single_double_brackets_test] :
+
+| Critère                            | Crochet simple **`[ ... ]`** *(commande `test`)*                                                          | Double crochet **`[[ ... ]]`** *(mot-clé)*                                   |
+| :--------------------------------- | :-------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------- |
+| **Portabilité**                    | **100 % POSIX** : fonctionne sous `#!/bin/sh` (`dash`, `ash`, `bash`) [@datapm_portabilite_scripts_shell] | **Extension Bash / Zsh / Ksh** uniquement (interdit sous `dash` !)           |
+| **Variables avec espaces / vides** | Exige impérativement les guillemets : **`[ -f "$f" ]`**                                                   | Désactive le *Word Splitting* automatique (plus tolérant)                    |
+| **Fonctions avancées**             | Opérateurs standards uniquement                                                                           | Supporte `&&`, `&#124;&#124;` internes, motifs `*` et expressions regex `=~` |
+
+::: {.row gap=4 mb=4}
+:::: {.col span=6}
+::::: {.card}
+#### Tests sur Fichiers & Chaînes {.bi-file-earmark-check}
+
+Opérateurs standards de `test` [@cooper_abs_guide_tldp] :
+
+- **`-e "$chemin"`** : existe (quel que soit le type).
+- **`-f "$fichier"`** : existe et est un **fichier régulier**.
+- **`-d "$dossier"`** : existe et est un **répertoire**.
+- **`-z "$str"`** / **`-n "$str"`** : chaîne **vide** / **non vide**.
+- **`"$a" = "$b"`** / **`"$a" != "$b"`** : égalité ou différence de texte.
+:::::
+::::
+
+:::: {.col span=6}
+::::: {.card}
+#### Comparateurs d'Entiers & Arithmétique `$((...))` {.bi-123}
+
+En POSIX `[ ... ]`, `<` et `>` comparent l'alphabet : pour comparer des **nombres entiers**, utilisez les opérateurs dédiés [@cooper_abs_guide_tldp; @tecadmin_double_parentheses_bash] :
+
+- **`-eq`** ($=$), **`-ne`** ($\neq$), **`-lt`** ($<$), **`-le`** ($\le$), **`-gt`** ($>$), **`-ge`** ($\ge$).
+- **Calcul entier POSIX :** **`$((a + b))`**, **`$((i % 2))`** (modulo pair/impair).
+:::::
+::::
+:::
+
+## 🔄 Automatiser les Répétitions : Boucles `for` et `while`
+
+```bash
+# 1. Parcourir en toute sécurité des fichiers ou les arguments "$@" :
+for fichier in *.log; do
+  echo "Analyse de $fichier ($(wc -l <"$fichier") lignes)"
+done
+
+# 2. Compteur arithmétique avec while et $((...)) :
+compteur=0
+while [ "$compteur" -le 10 ]; do
+  if [ $((compteur % 2)) -eq 0 ]; then
+    echo "Pair : $compteur"
+  fi
+  compteur=$((compteur + 1))
+done
+
+```
+
+## 🧪 Simulateur : Traceur d'Exécution `$?`, Piège `[ $var ]` vs `[[ ... ]]` & Boucles
+
+Exécutez visuellement quatre cas d'école pour observer comment `$?` gouverne le branchement `if` et pourquoi une variable non quotée fait planter `[ ... ]` :
+
+::: {.card-window}
+#### Traceur Pas-à-Pas : Codes de Retour, Tests & Boucles {.bi-play-btn}
+
+:::: {#bash-flow-sim}
+::::
+:::
+
+```{ojs}
+//| output: false
+aptitek.createBashControlFlowSimulator("#bash-flow-sim")
+```
+
+::: {.lx-brique-nav}
+[⬅️ Brique 6.2 : Scripts Exécutables, Shebang & Paramètres](scripts-executables-et-parametres.qmd)
+<span><strong>TP Isolé :</strong> <code>~/labs/brique-6.3/</code></span>
+[Brique 7.1 : Périphériques, Disques, Montage & `fstab` ➡️](peripheriques-disques-et-montage.qmd)
+:::

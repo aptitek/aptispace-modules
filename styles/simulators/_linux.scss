@@ -1,0 +1,977 @@
+/* ==========================================================================
+   _linux.scss
+   Système visuel unifié pour les 26 simulateurs et schémas interactifs GNU/Linux.
+   100 % tokens Solarized (zéro hex codé en dur, zéro attribut style inline).
+   ========================================================================== */
+
+@keyframes lxDashFlow {
+  from {
+    stroke-dashoffset: 24;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.lx-sim {
+  display: flex;
+  flex-direction: column;
+  gap: 0.95rem;
+  font-family: var(--font-sans);
+  color: var(--sol-base00);
+
+  code {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+}
+
+/* ── 1. Barre de scénarios et d'actions ─────────────────────────────────── */
+.lx-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  align-items: center;
+  padding: 0.7rem 0.9rem;
+  background: var(--sol-base2);
+  border: 1px solid rgba(var(--sol-base1-rgb), 0.35);
+  border-radius: 8px;
+}
+
+.lx-toolbar-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--sol-base01);
+  margin-right: 0.25rem;
+
+  code {
+    text-transform: none;
+    letter-spacing: normal;
+    font-size: 0.75rem;
+  }
+}
+
+.lx-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  padding: 0.36rem 0.72rem;
+  border-radius: 6px;
+  border: 1px solid rgba(var(--sol-base1-rgb), 0.42);
+  background: var(--sol-base3);
+  color: var(--sol-base01);
+  font-family: var(--font-code);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.25;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+
+  &:hover {
+    border-color: var(--sol-blue);
+    color: var(--sol-blue);
+  }
+
+  &.is-active {
+    background: rgba(var(--sol-blue-rgb), 0.15);
+    border-color: var(--sol-blue);
+    color: var(--sol-blue);
+    box-shadow: 0 1px 4px rgba(var(--sol-blue-rgb), 0.16);
+  }
+
+  &[data-variant="cyan"] {
+    &:hover,
+    &.is-active {
+      background: rgba(var(--sol-cyan-rgb), 0.15);
+      border-color: var(--sol-cyan);
+      color: var(--sol-cyan);
+    }
+  }
+
+  &[data-variant="success"] {
+    &:hover,
+    &.is-active {
+      background: rgba(var(--sol-green-rgb), 0.15);
+      border-color: var(--sol-green);
+      color: var(--sol-green);
+    }
+  }
+
+  &[data-variant="warning"] {
+    &:hover,
+    &.is-active {
+      background: rgba(var(--sol-orange-rgb), 0.15);
+      border-color: var(--sol-orange);
+      color: var(--sol-orange);
+    }
+  }
+
+  &[data-variant="danger"] {
+    &:hover,
+    &.is-active {
+      background: rgba(var(--sol-red-rgb), 0.15);
+      border-color: var(--sol-red);
+      color: var(--sol-red);
+    }
+  }
+
+  &[data-variant="violet"] {
+    &:hover,
+    &.is-active {
+      background: rgba(var(--sol-violet-rgb), 0.15);
+      border-color: var(--sol-violet);
+      color: var(--sol-violet);
+    }
+  }
+}
+
+/* ── 2. Panneau de contrôles interactifs ────────────────────────────────── */
+.lx-controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 0.75rem;
+  padding: 0.75rem 0.9rem;
+  background: var(--sol-base2);
+  border: 1px solid rgba(var(--sol-base1-rgb), 0.3);
+  border-radius: 8px;
+}
+
+.lx-control-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.32rem;
+}
+
+.lx-control-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--sol-base01);
+}
+
+.lx-control-val {
+  font-family: var(--font-code);
+  color: var(--sol-blue);
+  font-weight: 700;
+}
+
+.lx-input,
+.lx-select {
+  width: 100%;
+  padding: 0.36rem 0.6rem;
+  border-radius: 6px;
+  border: 1px solid rgba(var(--sol-base1-rgb), 0.45);
+  background: var(--sol-base3);
+  color: var(--sol-base02);
+  font-family: var(--font-code);
+  font-size: 0.77rem;
+  transition: border-color 0.15s ease;
+
+  &:focus {
+    outline: none;
+    border-color: var(--sol-blue);
+  }
+}
+
+.lx-range {
+  width: 100%;
+  accent-color: var(--sol-blue);
+  cursor: pointer;
+}
+
+.lx-check-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  align-items: center;
+}
+
+.lx-check-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.28rem 0.6rem;
+  border-radius: 6px;
+  border: 1px solid rgba(var(--sol-base1-rgb), 0.38);
+  background: var(--sol-base3);
+  font-family: var(--font-code);
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--sol-base01);
+  cursor: pointer;
+  user-select: none;
+
+  input {
+    accent-color: var(--sol-cyan);
+    cursor: pointer;
+    margin: 0;
+  }
+
+  &.is-checked {
+    border-color: var(--sol-cyan);
+    background: rgba(var(--sol-cyan-rgb), 0.12);
+    color: var(--sol-base02);
+  }
+}
+
+/* ── 3. Panneau de schéma SVG architectural ─────────────────────────────── */
+.lx-diagram-panel {
+  padding: 0.85rem 1rem;
+  border-radius: 8px;
+  background: var(--sol-base3);
+  border: 1px solid rgba(var(--sol-base1-rgb), 0.32);
+  overflow-x: auto;
+}
+
+.lx-diagram-caption {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.55rem;
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--sol-base01);
+
+  .lx-pill,
+  code {
+    text-transform: none;
+    letter-spacing: normal;
+  }
+}
+
+.lx-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  overflow: visible;
+}
+
+/* Zones de fond dans les schémas SVG */
+.lx-svg-zone {
+  rx: 10px;
+  ry: 10px;
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+  fill: rgba(var(--sol-base2-rgb), 0.65);
+  stroke: rgba(var(--sol-base1-rgb), 0.48);
+
+  &[data-tone="blue"] {
+    fill: rgba(var(--sol-blue-rgb), 0.06);
+    stroke: rgba(var(--sol-blue-rgb), 0.38);
+  }
+  &[data-tone="cyan"] {
+    fill: rgba(var(--sol-cyan-rgb), 0.07);
+    stroke: rgba(var(--sol-cyan-rgb), 0.38);
+  }
+  &[data-tone="green"] {
+    fill: rgba(var(--sol-green-rgb), 0.07);
+    stroke: rgba(var(--sol-green-rgb), 0.38);
+  }
+  &[data-tone="yellow"] {
+    fill: rgba(var(--sol-yellow-rgb), 0.08);
+    stroke: rgba(var(--sol-yellow-rgb), 0.42);
+  }
+  &[data-tone="orange"] {
+    fill: rgba(var(--sol-orange-rgb), 0.07);
+    stroke: rgba(var(--sol-orange-rgb), 0.4);
+  }
+  &[data-tone="red"] {
+    fill: rgba(var(--sol-red-rgb), 0.07);
+    stroke: rgba(var(--sol-red-rgb), 0.42);
+  }
+  &[data-tone="violet"] {
+    fill: rgba(var(--sol-violet-rgb), 0.07);
+    stroke: rgba(var(--sol-violet-rgb), 0.4);
+  }
+}
+
+/* Boîtes / nœuds SVG (100 % opaques pour masquer tout trait d'arrière-plan) */
+.lx-svg-box {
+  fill: var(--sol-base2);
+  stroke: rgba(var(--sol-base1-rgb), 0.55);
+  stroke-width: 1.6;
+  transition: fill 0.18s ease, stroke 0.18s ease, stroke-width 0.18s ease;
+
+  &[data-clickable="true"] {
+    cursor: pointer;
+  }
+
+  &[data-dashed="true"] {
+    stroke-dasharray: 5 3;
+  }
+
+  &[data-tone="blue"] {
+    fill: color-mix(in srgb, var(--sol-blue) 13%, var(--sol-base3));
+    stroke: var(--sol-blue);
+  }
+  &[data-tone="cyan"] {
+    fill: color-mix(in srgb, var(--sol-cyan) 14%, var(--sol-base3));
+    stroke: var(--sol-cyan);
+  }
+  &[data-tone="green"] {
+    fill: color-mix(in srgb, var(--sol-green) 14%, var(--sol-base3));
+    stroke: var(--sol-green);
+  }
+  &[data-tone="yellow"] {
+    fill: color-mix(in srgb, var(--sol-yellow) 15%, var(--sol-base3));
+    stroke: var(--sol-yellow);
+  }
+  &[data-tone="orange"] {
+    fill: color-mix(in srgb, var(--sol-orange) 14%, var(--sol-base3));
+    stroke: var(--sol-orange);
+  }
+  &[data-tone="red"] {
+    fill: color-mix(in srgb, var(--sol-red) 14%, var(--sol-base3));
+    stroke: var(--sol-red);
+  }
+  &[data-tone="violet"] {
+    fill: color-mix(in srgb, var(--sol-violet) 14%, var(--sol-base3));
+    stroke: var(--sol-violet);
+  }
+  &[data-tone="dark"] {
+    fill: var(--sol-base03);
+    stroke: var(--sol-base01);
+  }
+  &[data-tone="muted"] {
+    fill: var(--sol-base2);
+    stroke: rgba(var(--sol-base1-rgb), 0.42);
+  }
+
+  &[data-active="true"] {
+    stroke-width: 2.6;
+  }
+}
+
+/* Typographie SVG */
+.lx-svg-title {
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 700;
+  fill: var(--sol-base02);
+  pointer-events: none;
+
+  &[data-tone="light"] { fill: var(--sol-base3); }
+  &[data-tone="blue"] { fill: var(--sol-blue); }
+  &[data-tone="cyan"] { fill: var(--sol-cyan); }
+  &[data-tone="green"] { fill: var(--sol-green); }
+  &[data-tone="yellow"] { fill: var(--sol-yellow); }
+  &[data-tone="orange"] { fill: var(--sol-orange); }
+  &[data-tone="red"] { fill: var(--sol-red); }
+  &[data-tone="violet"] { fill: var(--sol-violet); }
+}
+
+.lx-svg-code {
+  font-family: var(--font-code);
+  font-size: 11.5px;
+  font-weight: 600;
+  fill: var(--sol-base02);
+  pointer-events: none;
+
+  &[data-tone="light"] { fill: var(--sol-base2); }
+  &[data-tone="blue"] { fill: var(--sol-blue); }
+  &[data-tone="cyan"] { fill: var(--sol-cyan); }
+  &[data-tone="green"] { fill: var(--sol-green); }
+  &[data-tone="yellow"] { fill: var(--sol-yellow); }
+  &[data-tone="orange"] { fill: var(--sol-orange); }
+  &[data-tone="red"] { fill: var(--sol-red); }
+  &[data-tone="violet"] { fill: var(--sol-violet); }
+  &[data-tone="muted"] { fill: var(--sol-base01); }
+}
+
+.lx-svg-sub {
+  font-family: var(--font-sans);
+  font-size: 10.5px;
+  font-weight: 500;
+  fill: var(--sol-base01);
+  pointer-events: none;
+
+  &[data-tone="light"] { fill: var(--sol-base1); }
+}
+
+/* Liens, tubes et flèches SVG */
+.lx-svg-edge {
+  fill: none;
+  stroke: rgba(var(--sol-base1-rgb), 0.55);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+
+  &[data-tone="blue"] { stroke: var(--sol-blue); }
+  &[data-tone="cyan"] { stroke: var(--sol-cyan); }
+  &[data-tone="green"] { stroke: var(--sol-green); }
+  &[data-tone="yellow"] { stroke: var(--sol-yellow); }
+  &[data-tone="orange"] { stroke: var(--sol-orange); }
+  &[data-tone="red"] { stroke: var(--sol-red); }
+  &[data-tone="violet"] { stroke: var(--sol-violet); }
+  &[data-tone="muted"] {
+    stroke: rgba(var(--sol-base1-rgb), 0.35);
+    stroke-dasharray: 4 4;
+  }
+
+  &[data-flow="active"] {
+    stroke-width: 2.6;
+    stroke-dasharray: 7 5;
+    animation: lxDashFlow 0.9s linear infinite;
+  }
+}
+
+.lx-svg-marker {
+  fill: var(--sol-base1);
+  &[data-tone="blue"] { fill: var(--sol-blue); }
+  &[data-tone="cyan"] { fill: var(--sol-cyan); }
+  &[data-tone="green"] { fill: var(--sol-green); }
+  &[data-tone="yellow"] { fill: var(--sol-yellow); }
+  &[data-tone="orange"] { fill: var(--sol-orange); }
+  &[data-tone="red"] { fill: var(--sol-red); }
+  &[data-tone="violet"] { fill: var(--sol-violet); }
+}
+
+.lx-svg-node-group {
+  cursor: pointer;
+
+  &:hover .lx-svg-box {
+    stroke-width: 2.6;
+  }
+}
+
+/* ── 4. Métriques et Cartes d'inspection ────────────────────────────────── */
+.lx-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0.65rem;
+}
+
+.lx-metric {
+  padding: 0.62rem 0.8rem;
+  border-radius: 8px;
+  background: var(--sol-base2);
+  border: 1px solid rgba(var(--sol-base1-rgb), 0.3);
+  border-left: 3px solid var(--sol-blue);
+
+  &[data-state="ok"] { border-left-color: var(--sol-green); }
+  &[data-state="info"] { border-left-color: var(--sol-cyan); }
+  &[data-state="warn"] { border-left-color: var(--sol-yellow); }
+  &[data-state="danger"] { border-left-color: var(--sol-red); }
+  &[data-state="violet"] { border-left-color: var(--sol-violet); }
+}
+
+.lx-metric-label {
+  font-size: 0.67rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--sol-base01);
+}
+
+.lx-metric-val {
+  font-family: var(--font-code);
+  font-size: 1.02rem;
+  font-weight: 700;
+  color: var(--sol-base02);
+  margin-top: 0.12rem;
+  word-break: break-word;
+}
+
+.lx-metric-sub {
+  font-size: 0.7rem;
+  color: var(--sol-base01);
+  margin-top: 0.1rem;
+}
+
+/* ── 5. Grilles équilibrées de cartes internes ──────────────────────────── */
+.lx-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+
+  @media (max-width: 767.98px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.lx-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+
+  @media (max-width: 991.98px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.lx-grid-4 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.65rem;
+
+  @media (max-width: 991.98px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  @media (max-width: 575.98px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.lx-card {
+  min-width: 0;
+  overflow: hidden;
+  padding: 0.75rem 0.9rem;
+  border-radius: 8px;
+  background: var(--sol-base2);
+  border: 1px solid rgba(var(--sol-base1-rgb), 0.32);
+  display: flex;
+  flex-direction: column;
+  gap: 0.42rem;
+
+  &[data-state="ok"] {
+    border-color: rgba(var(--sol-green-rgb), 0.55);
+    background: rgba(var(--sol-green-rgb), 0.06);
+  }
+  &[data-state="info"] {
+    border-color: rgba(var(--sol-cyan-rgb), 0.55);
+    background: rgba(var(--sol-cyan-rgb), 0.06);
+  }
+  &[data-state="warn"] {
+    border-color: rgba(var(--sol-yellow-rgb), 0.6);
+    background: rgba(var(--sol-yellow-rgb), 0.07);
+  }
+  &[data-state="danger"] {
+    border-color: rgba(var(--sol-red-rgb), 0.58);
+    background: rgba(var(--sol-red-rgb), 0.07);
+  }
+  &[data-state="active"] {
+    border-color: var(--sol-blue);
+    background: rgba(var(--sol-blue-rgb), 0.08);
+  }
+}
+
+.lx-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.lx-card-title {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--sol-base02);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+}
+
+.lx-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.14rem 0.5rem;
+  border-radius: 999px;
+  font-family: var(--font-code);
+  font-size: 0.67rem;
+  font-weight: 700;
+  white-space: nowrap;
+  background: rgba(var(--sol-blue-rgb), 0.15);
+  color: var(--sol-blue);
+
+  &[data-tone="ok"],
+  &[data-tone="green"] {
+    background: rgba(var(--sol-green-rgb), 0.16);
+    color: var(--sol-green);
+  }
+  &[data-tone="cyan"],
+  &[data-tone="info"] {
+    background: rgba(var(--sol-cyan-rgb), 0.16);
+    color: var(--sol-cyan);
+  }
+  &[data-tone="warn"],
+  &[data-tone="yellow"] {
+    background: rgba(var(--sol-yellow-rgb), 0.18);
+    color: var(--sol-yellow);
+  }
+  &[data-tone="orange"] {
+    background: rgba(var(--sol-orange-rgb), 0.16);
+    color: var(--sol-orange);
+  }
+  &[data-tone="danger"],
+  &[data-tone="red"] {
+    background: rgba(var(--sol-red-rgb), 0.16);
+    color: var(--sol-red);
+  }
+  &[data-tone="violet"] {
+    background: rgba(var(--sol-violet-rgb), 0.16);
+    color: var(--sol-violet);
+  }
+  &[data-tone="muted"] {
+    background: rgba(var(--sol-base1-rgb), 0.2);
+    color: var(--sol-base01);
+  }
+}
+
+.lx-card-body {
+  font-size: 0.77rem;
+  line-height: 1.48;
+  color: var(--sol-base00);
+}
+
+/* Barres de jauge (via --lx-fill CSS custom property) */
+.lx-bar-track {
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(var(--sol-base1-rgb), 0.22);
+  overflow: hidden;
+}
+
+.lx-bar-fill {
+  height: 100%;
+  width: var(--lx-fill, 0%);
+  border-radius: 999px;
+  background: var(--sol-blue);
+  transition: width 0.25s ease, background 0.2s ease;
+
+  &[data-tone="ok"] { background: var(--sol-green); }
+  &[data-tone="cyan"] { background: var(--sol-cyan); }
+  &[data-tone="warn"] { background: var(--sol-yellow); }
+  &[data-tone="orange"] { background: var(--sol-orange); }
+  &[data-tone="danger"] { background: var(--sol-red); }
+  &[data-tone="violet"] { background: var(--sol-violet); }
+}
+
+/* ── 6. Bandeau Permissions drwxr-xr-x (inspiré Abrégé Polytech p. 5) ──── */
+.lx-perm-banner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  justify-content: center;
+  align-items: stretch;
+  padding: 0.75rem 0.65rem;
+  border-radius: 8px;
+  background: var(--sol-base03);
+  border: 1px solid rgba(var(--sol-base1-rgb), 0.4);
+}
+
+.lx-perm-group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.28rem;
+  padding: 0.4rem 0.5rem;
+  border-radius: 6px;
+  background: rgba(var(--sol-base02-rgb), 0.85);
+  border: 1px solid rgba(var(--sol-base1-rgb), 0.28);
+
+  &[data-role="type"] { border-top: 3px solid var(--sol-green); }
+  &[data-role="user"] { border-top: 3px solid var(--sol-orange); }
+  &[data-role="group"] { border-top: 3px solid var(--sol-blue); }
+  &[data-role="other"] { border-top: 3px solid var(--sol-cyan); }
+  &[data-role="special"] { border-top: 3px solid var(--sol-magenta); }
+}
+
+.lx-perm-group-title {
+  font-size: 0.66rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--sol-base1);
+}
+
+.lx-perm-chars {
+  display: flex;
+  gap: 0.28rem;
+}
+
+.lx-perm-bit {
+  min-width: 2.05rem;
+  height: 2.25rem;
+  padding: 0 0.35rem;
+  border-radius: 5px;
+  border: 1px solid rgba(var(--sol-base1-rgb), 0.35);
+  background: var(--sol-base03);
+  color: var(--sol-base01);
+  font-family: var(--font-code);
+  font-size: 1.05rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+
+  &:hover {
+    transform: translateY(-1px);
+    border-color: var(--sol-base2);
+  }
+
+  &[data-on="true"][data-role="type"] {
+    color: var(--sol-green);
+    border-color: var(--sol-green);
+    background: rgba(var(--sol-green-rgb), 0.16);
+  }
+  &[data-on="true"][data-role="user"] {
+    color: var(--sol-orange);
+    border-color: var(--sol-orange);
+    background: rgba(var(--sol-orange-rgb), 0.18);
+  }
+  &[data-on="true"][data-role="group"] {
+    color: var(--sol-blue);
+    border-color: var(--sol-blue);
+    background: rgba(var(--sol-blue-rgb), 0.18);
+  }
+  &[data-on="true"][data-role="other"] {
+    color: var(--sol-cyan);
+    border-color: var(--sol-cyan);
+    background: rgba(var(--sol-cyan-rgb), 0.18);
+  }
+  &[data-on="true"][data-role="special"] {
+    color: var(--sol-magenta);
+    border-color: var(--sol-magenta);
+    background: rgba(var(--sol-magenta-rgb), 0.18);
+  }
+}
+
+.lx-perm-octal {
+  font-family: var(--font-code);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--sol-yellow);
+}
+
+/* ── 7. Laboratoire Séquences ANSI (inspiré Abrégé Polytech p. 3) ───────── */
+.lx-ansi-screen {
+  padding: 0.9rem 1.05rem;
+  border-radius: 8px;
+  background: var(--sol-base03);
+  border: 1px solid rgba(var(--sol-base1-rgb), 0.45);
+  font-family: var(--font-code);
+  font-size: 0.88rem;
+  color: var(--sol-base1);
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.lx-ansi-sample {
+  display: inline-block;
+  padding: 0.22rem 0.55rem;
+  border-radius: 4px;
+  color: var(--sol-base1);
+  background: transparent;
+
+  /* Couleurs Texte 30..37 */
+  &[data-fg="30"] { color: var(--sol-base02); }
+  &[data-fg="31"] { color: var(--sol-red); }
+  &[data-fg="32"] { color: var(--sol-green); }
+  &[data-fg="33"] { color: var(--sol-yellow); }
+  &[data-fg="34"] { color: var(--sol-blue); }
+  &[data-fg="35"] { color: var(--sol-magenta); }
+  &[data-fg="36"] { color: var(--sol-cyan); }
+  &[data-fg="37"] { color: var(--sol-base2); }
+
+  /* Couleurs Fond 40..47 */
+  &[data-bg="40"] { background: var(--sol-base02); }
+  &[data-bg="41"] { background: var(--sol-red); color: var(--sol-base3); }
+  &[data-bg="42"] { background: var(--sol-green); color: var(--sol-base3); }
+  &[data-bg="43"] { background: var(--sol-yellow); color: var(--sol-base3); }
+  &[data-bg="44"] { background: var(--sol-blue); color: var(--sol-base3); }
+  &[data-bg="45"] { background: var(--sol-magenta); color: var(--sol-base3); }
+  &[data-bg="46"] { background: var(--sol-cyan); color: var(--sol-base3); }
+  &[data-bg="47"] { background: var(--sol-base2); color: var(--sol-base03); }
+
+  /* Attributs SGR */
+  &[data-bold="true"] { font-weight: 800; }
+  &[data-dim="true"] { opacity: 0.55; }
+  &[data-underline="true"] { text-decoration: underline; text-underline-offset: 3px; }
+  &[data-reverse="true"] {
+    background: var(--sol-base2);
+    color: var(--sol-base03);
+  }
+  &[data-hidden="true"] { opacity: 0.08; }
+}
+
+/* ── 8. Segments anatomiques (/etc/passwd, tokens argv, crontab) ────────── */
+.lx-token-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.38rem;
+  align-items: stretch;
+  padding: 0.7rem 0.85rem;
+  border-radius: 8px;
+  background: var(--sol-base03);
+  border: 1px solid rgba(var(--sol-base1-rgb), 0.4);
+}
+
+.lx-token-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.38rem 0.62rem;
+  border-radius: 6px;
+  background: var(--sol-base02);
+  border: 1px solid rgba(var(--sol-base1-rgb), 0.35);
+
+  &[data-tone="blue"] { border-color: var(--sol-blue); }
+  &[data-tone="cyan"] { border-color: var(--sol-cyan); }
+  &[data-tone="green"] { border-color: var(--sol-green); }
+  &[data-tone="yellow"] { border-color: var(--sol-yellow); }
+  &[data-tone="orange"] { border-color: var(--sol-orange); }
+  &[data-tone="red"] { border-color: var(--sol-red); }
+  &[data-tone="violet"] { border-color: var(--sol-violet); }
+  &[data-tone="magenta"] { border-color: var(--sol-magenta); }
+}
+
+.lx-token-k {
+  font-size: 0.62rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--sol-base1);
+}
+
+.lx-token-v {
+  font-family: var(--font-code);
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--sol-base2);
+
+  &[data-tone="blue"] { color: var(--sol-blue); }
+  &[data-tone="cyan"] { color: var(--sol-cyan); }
+  &[data-tone="green"] { color: var(--sol-green); }
+  &[data-tone="yellow"] { color: var(--sol-yellow); }
+  &[data-tone="orange"] { color: var(--sol-orange); }
+  &[data-tone="red"] { color: var(--sol-red); }
+  &[data-tone="violet"] { color: var(--sol-violet); }
+  &[data-tone="magenta"] { color: var(--sol-magenta); }
+}
+
+/* ── 9. Tableaux d'inspection internes ──────────────────────────────────── */
+.lx-table-wrap {
+  overflow-x: auto;
+  border-radius: 8px;
+  border: 1px solid rgba(var(--sol-base1-rgb), 0.32);
+}
+
+.lx-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.76rem;
+  background: var(--sol-base3);
+
+  th,
+  td {
+    padding: 0.48rem 0.68rem;
+    text-align: left;
+    border-bottom: 1px solid rgba(var(--sol-base1-rgb), 0.2);
+  }
+
+  th {
+    font-size: 0.67rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--sol-base01);
+    background: var(--sol-base2);
+  }
+
+  td {
+    font-family: var(--font-code);
+    color: var(--sol-base02);
+  }
+
+  tr[data-state="ok"] td { background: rgba(var(--sol-green-rgb), 0.09); }
+  tr[data-state="warn"] td { background: rgba(var(--sol-yellow-rgb), 0.11); }
+  tr[data-state="danger"] td {
+    background: rgba(var(--sol-red-rgb), 0.11);
+    color: var(--sol-red);
+  }
+  tr[data-state="muted"] td { opacity: 0.52; }
+}
+
+/* ── 10. Console Terminal réaliste (stdout / stderr / surlignage regex) ── */
+.lx-console {
+  padding: 0.78rem 0.95rem;
+  border-radius: 8px;
+  background: var(--sol-base03);
+  color: var(--sol-base1);
+  border: 1px solid rgba(var(--sol-base1-rgb), 0.4);
+  font-family: var(--font-code);
+  font-size: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.26rem;
+  overflow-x: auto;
+}
+
+.lx-console-line {
+  line-height: 1.48;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--sol-base1);
+
+  &[data-stream="prompt"] {
+    color: var(--sol-base2);
+    font-weight: 700;
+  }
+  &[data-stream="stdout"],
+  &[data-stream="ok"] {
+    color: var(--sol-green);
+  }
+  &[data-stream="info"] {
+    color: var(--sol-cyan);
+  }
+  &[data-stream="warn"] {
+    color: var(--sol-yellow);
+  }
+  &[data-stream="stderr"],
+  &[data-stream="danger"] {
+    color: var(--sol-red);
+  }
+  &[data-stream="muted"] {
+    color: var(--sol-base01);
+  }
+}
+
+.lx-prompt-user {
+  color: var(--sol-green);
+  font-weight: 700;
+}
+
+.lx-prompt-path {
+  color: var(--sol-blue);
+  font-weight: 700;
+}
+
+.lx-match {
+  background: rgba(var(--sol-yellow-rgb), 0.28);
+  color: var(--sol-yellow);
+  border-bottom: 1px solid var(--sol-yellow);
+  padding: 0 2px;
+  border-radius: 3px;
+  font-weight: 700;
+}
+
+/* ── 11. Barre de navigation séquentielle de bas de brique ──────────────── */
+.lx-brique-nav {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem;
+  margin-top: 1.5rem;
+  border-radius: 8px;
+  background: var(--sol-base2);
+  border: 1px solid rgba(var(--sol-base1-rgb), 0.32);
+  font-size: 0.84rem;
+}

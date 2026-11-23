@@ -1,0 +1,78 @@
+---
+title: "Configuration Réseau, Diagnostic iproute2 & Accès SSH"
+icon: "🌐"
+bibliography: bibliography.bib
+categories:
+  - Linux
+  - Réseau
+  - Sécurité
+  - Administration
+description: "Brique 8.1 — Maîtriser l'adressage CIDR, la passerelle et /etc/hosts, inspecter interfaces, routes et ports avec iproute2 (ip a, ip r, ss -tulpn), diagnostiquer avec ping/traceroute et administrer à distance via ssh, scp et rsync."
+---
+
+Connecter un serveur GNU/Linux au monde extérieur et diagnostiquer une coupure sans tâtonner exige de vérifier méthodiquement chaque maillon : l'interface, la route, la résolution de noms et le port en écoute [@labex_linux_journey; @man_iproute2_ss_8].
+
+## 🧭 Modèle TCP/IP Pragmatique : IP/CIDR, Passerelle et `/etc/hosts`
+
+Quatre repères suffisent pour comprendre la connectivité de n'importe quelle machine Linux [@labex_linux_journey] :
+
+1. **Interface & Adresse CIDR :** outre la boucle locale interne **`lo`** (`127.0.0.1/8`, accessible uniquement depuis la machine elle-même !), votre carte réseau (`eth0`, `enp0s3`, `wlan0`) porte une adresse IPv4 et son préfixe de sous-réseau **CIDR**, ex. **`192.168.1.50/24`** (`/24` signifie que les 24 premiers bits — `192.168.1.*` — désignent vos voisins directs du réseau local).
+2. **Passerelle par défaut (*Default Gateway*) :** l'adresse du routeur local (ex. `192.168.1.1`) à qui confier tout paquet destiné à l'extérieur de votre sous-réseau.
+3. **Résolution de noms :** avant d'interroger un serveur **DNS** distant (`/etc/resolv.conf`, testé avec `dig` ou `host`), Linux consulte toujours en priorité le fichier local **`/etc/hosts`** (`127.0.0.1 localhost`).
+4. **Adresse d'écoute d'un service :** un démon qui écoute sur **`127.0.0.1:8080`** refuse toute connexion extérieure ; pour répondre sur le réseau, il doit écouter sur **`0.0.0.0:8080`** (IPv4 toutes interfaces) ou `[::]:8080` !
+
+## 🛠️ Pourquoi `iproute2` (`ip`, `ss`) Remplace `net-tools` (`ifconfig`, `netstat`)
+
+L'ancienne boîte à outils `net-tools` (`ifconfig`, `route`, `netstat`) n'est plus maintenue depuis le début des années 2000 : elle parsait lentement des fichiers texte de `/proc` et ignorait les fonctionnalités modernes du noyau. Toutes les distributions Linux ont adopté **`iproute2`**, qui dialogue directement en binaire avec le noyau via l'interface **Netlink** [@article_net_tools_vs_iproute2; @man_iproute2_ss_8] :
+
+| Besoin de diagnostic         | Commande moderne (`iproute2` / standard)      | Ancien outil obsolète | Ce qu'il faut vérifier en premier                                                   |
+| :--------------------------- | :-------------------------------------------- | :-------------------- | :---------------------------------------------------------------------------------- |
+| **Voir interfaces & IPs**    | **`ip a`** *(ou compact `ip -br a`)*          | `ifconfig`            | L'interface affiche-t-elle bien l'état **`UP`** et une IP `/CIDR` ?                 |
+| **Voir la table de routage** | **`ip r`**                                    | `route -n`            | Existe-t-il bien une ligne **`default via ...`** ?                                  |
+| **Lister les ports ouverts** | **`sudo ss -tulpn`**                          | `netstat -tulpn`      | `-t` TCP, `-u` UDP, `-l` *Listen*, `-p` Processus/`PID`, `-n` Numérique rapide !    |
+| **Tester la joignabilité**   | **`ping -c 4 1.1.1.1`** puis **`traceroute`** | —                     | Tester **d'abord une IP brute**, puis un nom de domaine pour isoler une panne DNS ! |
+
+*(Sur les distributions de bureau et de nombreux serveurs — **elementary OS**, Ubuntu, Fedora, RHEL — le démon **`NetworkManager`** pilote automatiquement ces interfaces et se contrôle en console via **`nmcli device status`**).*
+
+## 🔐 Administration Distante Chiffrée (`ssh`) et Copie Réseau (`scp`, `rsync`)
+
+Le protocole **SSH (*Secure Shell*)** chiffre intégralement votre terminal à travers le réseau (port TCP **`22`** par défaut, souvent déplacé sur un port personnalisé comme `2222` en laboratoire ou durcissement) [@openssh_manual_pages; @guide_ssh_hardening_best_practices] :
+
+```bash
+# 1. Ouvrir un terminal distant chiffré (option -p minuscule pour un port personnalisé !)
+ssh student@192.168.1.50
+ssh student@127.0.0.1 -p 2222
+
+# 2. Authentification recommandée sans mot de passe par clé asymétrique Ed25519 :
+ssh-keygen -t ed25519
+ssh-copy-id -p 2222 student@127.0.0.1
+
+# 3. Copier un fichier via SSH avec scp (attention : -P MAJUSCULE pour le port dans scp !) :
+scp -P 2222 rapport.tar.gz student@127.0.0.1:~/sauvegardes/
+
+# 4. Synchronisation différentielle intelligente (ne transfère QUE les octets modifiés !) :
+rsync -avz ~/mon_projet/ student@192.168.1.50:~/backups/mon_projet/
+
+```
+
+## 🧪 Simulateur : Diagnosticien Réseau Couche par Couche (`ip a`, `ip r`, `ss -tulpn`, DNS & SSH)
+
+Injectez tour à tour les pannes réseau les plus fréquentes en administration Linux et observez quelle commande `iproute2` démasque immédiatement la cause :
+
+::: {.card-window}
+#### Laboratoire de Diagnostic Réseau TCP/IP & Tunnel SSH {.bi-router}
+
+:::: {#net-diag-sim}
+::::
+:::
+
+```{ojs}
+//| output: false
+aptitek.createNetworkDiagSimulator("#net-diag-sim")
+```
+
+::: {.lx-brique-nav}
+[⬅️ Brique 7.3 : Séquence de Boot, `systemd` & `cron`](demarrage-systemd-et-cron.qmd)
+<span><strong>TP Isolé :</strong> <code>~/labs/brique-8.1/</code></span>
+[Brique 8.2 : Observabilité, Journaux `journald` & Audit ➡️](observabilite-journaux-et-audit.qmd)
+:::

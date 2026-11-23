@@ -1,0 +1,125 @@
+---
+title: "Terminal, Console, TTY & Shell"
+icon: "💻"
+bibliography: bibliography.bib
+categories:
+  - Linux
+  - Terminal
+  - "Bash & CLI"
+  - Ergonomie
+description: "Brique 1.2 — Distinguer l'émulateur de terminal graphique, le canal pseudo-terminal (PTY/TTY) et l'interpréteur Bash, décoder le prompt et maîtriser l'ergonomie clavier."
+---
+
+Dans le langage courant, on appelle « terminal », « console » ou « shell » la fameuse fenêtre sombre où défilent des lignes de texte. Pourtant, confondre la **fenêtre d'affichage** et le **programme qui réfléchit à l'intérieur** bloque la compréhension des raccourcis clavier, des connexions à distance et des signaux système [@czsyn_difference_terminal_shell_tty_pty; @akesson_tty_demystified].
+
+## 🔌 Console, TTY, Émulateur de Terminal et Shell : Qui fait quoi ?
+
+Dans les années 1970, les utilisateurs se connectaient à un mini-ordinateur UNIX central via une machine à écrire électromécanique reliée par câble série : le **téléscripteur**, abrégé **TTY** (*Teletypewriter*) [@akesson_tty_demystified; @infn_serial_programming_posix]. Aujourd'hui, cette architecture perdure sous forme logicielle en trois maillons distincts [@man_pty_7; @kernel_doc_tty_subsystem] :
+
+::: {.row gap=4 mb=4}
+:::: {.col span=4}
+::::: {.card}
+#### Émulateur de Terminal [Affichage]{.concept-badge .tag-success} {.bi-window}
+
+Application graphique ordinaire (GNOME Terminal, Terminal *elementary OS*, Konsole, Alacritty, terminal VS Code) [@wiki_terminal_emulator].
+
+- **Rôle unique :** dessiner les caractères avec une police chasse fixe, afficher les couleurs et capter clavier/souris.
+- **Zéro intelligence système :** il ignore totalement le sens des mots que vous tapez !
+:::::
+::::
+
+:::: {.col span=4}
+::::: {.card}
+#### Canal PTY / TTY [Noyau]{.concept-badge .tag-warning} {.bi-arrow-left-right}
+
+Couple **pseudo-terminal** maître/esclave (`pty` / `pts`) géré par le noyau Linux en Ring 0 [@man_pty_7; @lam_tty_line_discipline].
+
+- **Discipline de ligne (*Line Discipline*) :** assure l'écho des lettres tapées à l'écran et intercepte certains codes spéciaux comme la fin de saisie (`Ctrl+D`) [@man_termios_3].
+- **Consoles virtuelles (`tty1`–`tty6`) :** accessibles hors interface graphique en cas de panne d'affichage (`Ctrl+Alt+F3`).
+:::::
+::::
+
+:::: {.col span=4}
+::::: {.card}
+#### Le Shell (`bash`) [Interpréteur]{.concept-badge .tag-primary} {.bi-terminal-fill}
+
+Programme d'interface homme-machine qui tourne au bout du tuyau PTY et exécute une boucle **REPL** (*Read – Eval – Print – Loop*) [@wiki_read_eval_print_loop; @polytech_aknine_grea_se_memo].
+
+- **Standard universel :** **`bash`** (*Bourne Again Shell*), compatible avec le shell POSIX `sh` [@gnu_bash_features_manual].
+- **Alternatives modernes :** `zsh`, `fish`, `dash`, `ksh`.
+:::::
+::::
+:::
+
+## 🪪 Lire l'Invite de Commande (Prompt) d'un Seul Coup d'Œil
+
+Dès qu'il est prêt à recevoir vos instructions, le Shell affiche une ligne repère appelée l'**invite de commande** (*prompt*) [@video_terminal_and_shell_lesson2; @labex_linux_journey] :
+
+```text
+student@workstation:~$
+```
+
+| Fragment               | Signification immédiate                                                                   | Pourquoi le surveiller ?                                                              |
+| :--------------------- | :---------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------ |
+| **`student`**          | **Identité active :** nom du compte connecté                                              | Confirme sous quelle identité vos actions seront exécutées                            |
+| **`@workstation`**     | **Machine cible :** nom d'hôte (*hostname*)                                               | Crucial dès que vous administrez plusieurs machines en parallèle !                    |
+| **`:~`**               | **Position courante :** `~` abrège votre espace personnel                                 | Indique où vous vous situez avant de lancer une action                                |
+| **`$`** *(ou **`#`**)* | **Niveau de privilège :** `$` = utilisateur standard ; **`#` = super-utilisateur `root`** | Un `#` impose une vigilance absolue sur chaque frappe [@polytech_aknine_grea_se_memo] |
+
+## ⌨️ Survie au Clavier : Copier-Coller, Curseur et Fermeture Propre
+
+Dans un terminal, les raccourcis historiques d'UNIX précèdent de quinze ans ceux des bureaux graphiques modernes : **`Ctrl + C` ne copie jamais du texte** (il sert à interrompre une tâche en cours, comme nous l'étudierons au Chapitre 5 !) [@polytech_aknine_grea_se_memo]. Voici les gestes réflexes à adopter immédiatement :
+
+::: {.row gap=4 mb=4}
+:::: {.col span=6}
+::::: {.card}
+#### Copier, Coller & Défiler (Gérés par le Terminal) {.bi-clipboard-check}
+
+- **`Ctrl + Maj + C` :** **Copier** le texte sélectionné vers le presse-papiers sans interrompre le Shell [@polytech_aknine_grea_se_memo].
+- **`Ctrl + Maj + V` :** **Coller** le presse-papiers à la position du curseur.
+- **Sélection souris + Clic Molette** *(ou appui simultané 2 boutons sur pavé tactile)* : copie-colle instantanément le texte surligné sous Linux (sélection primaire X11/Wayland) [@polytech_aknine_grea_se_memo; @gist_x11_vs_wayland_deep_guide] !
+- **`Maj + PagePréc` (`⇞`) / `Maj + PageSuiv` (`⇟`)** *(ou molette)* : remonter et redescendre dans l'affichage passé [@polytech_aknine_grea_se_memo].
+:::::
+::::
+
+:::: {.col span=6}
+::::: {.card}
+#### Éditer la Ligne & Quitter (Gérés par Bash / TTY) {.bi-keyboard}
+
+- **`Début` (`Home`) ou `Ctrl + A` :** propulser le curseur tout au **début** de la ligne saisie [@polytech_aknine_grea_se_memo].
+- **`Fin` (`End`) ou `Ctrl + E` :** propulser le curseur tout à la **fin** de la ligne.
+- **`Ctrl + ←` / `Ctrl + →` :** bondir rapidement de **mot en mot**.
+- **`Ctrl + W` / `Ctrl + U` / `Ctrl + K` :** effacer le mot précédent (`W`), tout couper avant le curseur (`U`) ou après lui (`K`).
+- **`Ctrl + L` :** nettoyer visuellement l'écran tout en gardant la ligne en cours d'écriture intacte.
+- **`Ctrl + D` :** signaler une **fin de saisie (*EOF*)** sur une ligne vide et fermer proprement la session Shell (équivalent à taper `exit`) [@polytech_aknine_grea_se_memo; @akesson_tty_demystified].
+:::::
+::::
+:::
+
+## 🧪 Simulateur : Trajet d'une Touche à Travers Terminal, PTY et Shell Bash
+
+Cliquez sur chaque action clavier ci-dessous pour visualiser quelle couche logicielle (Émulateur graphique, Discipline de ligne noyau ou bibliothèque Readline de `bash`) intercepte réellement votre geste :
+
+::: {.card-window}
+#### Chaîne Terminal Graphique, PTY Noyau & Shell Bash {.bi-keyboard}
+
+:::: {#tty-pty-sim}
+::::
+:::
+
+```{ojs}
+//| output: false
+aptitek.createTtyPtySimulator("#tty-pty-sim")
+```
+
+::: {.callout-warning}
+#### Le piège du terminal « gelé » par `Ctrl + S` !
+
+Dans un éditeur graphique, `Ctrl + S` sauvegarde votre document. Dans un terminal UNIX historique, `Ctrl + S` envoie le code de contrôle de flux **XOFF** (*Software Flow Control*) qui **fige l'affichage** du terminal : vous tapez au clavier mais plus rien n'apparaît à l'écran [@akesson_tty_demystified; @man_termios_3] ! Pas de panique : pressez simplement **`Ctrl + Q`** (**XON**) pour déverrouiller instantanément l'affichage.
+:::
+
+::: {.lx-brique-nav}
+[⬅️ Brique 1.1 : Architecture GNU/Linux & POSIX](architecture-gnu-linux-posix.qmd)
+<span><strong>TP Isolé :</strong> <code>~/labs/brique-1.2/</code></span>
+[Brique 1.3 : Grammaire d'une Commande & Manuel ➡️](grammaire-commandes-et-manuel.qmd)
+:::

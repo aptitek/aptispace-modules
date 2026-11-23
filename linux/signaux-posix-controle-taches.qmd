@@ -1,0 +1,69 @@
+---
+title: "Signaux POSIX & Contrôle de Tâches (Job Control)"
+icon: "📡"
+bibliography: bibliography.bib
+categories:
+  - Linux
+  - Processus
+  - POSIX
+  - "Bash & CLI"
+description: "Brique 5.2 — Maîtriser les signaux asynchrones (SIGTERM, SIGINT Ctrl+C, SIGTSTP Ctrl+Z, SIGKILL -9) avec kill et killall, et jongler entre arrière-plan et premier plan (&, jobs, bg, fg)."
+---
+
+Comment demander poliment à un serveur de base de données d'enregistrer ses transactions avant de s'éteindre, ou au contraire neutraliser un programme totalement figé ? Sous UNIX, les processus reçoivent des notifications asynchrones numérotées appelées **signaux POSIX** [@guide_posix_signals_intro; @man_signal_7].
+
+## ⚡ Les Signaux Essentiels : `SIGTERM` (Propre) vs `SIGKILL` (Dernier Recours)
+
+Malgré son nom trompeur, la commande **`kill`** ne sert pas uniquement à « tuer » : elle **envoie n'importe quel signal** à un `PID` (`kill -l` liste les 64 signaux disponibles). Par défaut, vous ne pouvez envoyer un signal qu'à vos propres processus ; seul `root` (`sudo`) peut cibler ceux des autres utilisateurs [@polytech_aknine_grea_se_memo; @man_signal_7] :
+
+| Nom du Signal                 |      N°     | Déclencheur courant                         | Comportement et interceptabilité                                                                                                                   |
+| :---------------------------- | :---------: | :------------------------------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **`SIGHUP`**                  |     `1`     | Fermeture du terminal / `kill -1 PID`       | Historiquement *Hangup* (raccrochage modem) ; utilisé par de nombreux démons pour **recharger leur configuration** sans couper les connexions !    |
+| **`SIGINT`**                  |     `2`     | **`Ctrl + C`** au clavier                   | **Interruption interactive** du processus au premier plan (interceptable pour nettoyer avant de quitter) [@polytech_aknine_grea_se_memo]           |
+| **`SIGTERM`**                 |   **`15`**  | **`kill PID`** *(signal par défaut !)*      | **Demande d'arrêt propre (*Terminate*)** : laisse au programme le temps de sauvegarder, fermer ses fichiers et retirer ses verrous !               |
+| **`SIGTSTP`** / **`SIGSTOP`** | `20` / `19` | **`Ctrl + Z`** (`20`) / `kill -STOP` (`19`) | **Met en pause** l'exécution du processus en RAM (état `T`) sans le détruire [@polytech_aknine_grea_se_memo]                                       |
+| **`SIGCONT`**                 |     `18`    | Commandes **`bg`** ou **`fg`**              | **Relance** un processus précédemment mis en pause                                                                                                 |
+| **`SIGKILL`**                 |   **`9`**   | **`kill -9 PID`** *(ou `kill -KILL`)*       | **Arrêt brutal immédiat par le noyau** : impossible à intercepter ni ignorer ! Risque de fichiers corrompus — **uniquement si `SIGTERM` a échoué** |
+
+```bash
+kill 4812             # Envoie poliment SIGTERM (15) au PID 4812 (TOUJOURS essayer d'abord !)
+kill -9 4812          # Ultime recours : le noyau détruit immédiatement 4812 (SIGKILL)
+killall mon_programme # Cible par nom exact tous vos processus portant ce nom (ou pkill motif)
+
+```
+
+::: {.callout-note collapse="true"}
+#### Pourquoi `kill -9` ne fait-il disparaître ni un Zombie (`Z`) ni un processus en état `D` ?
+
+On ne peut pas tuer un mort : un processus **Zombie (`Z`)** a *déjà* terminé son exécution et attend simplement que son père lise son code de sortie (si le père est buggé, c'est au **père `PPID`** qu'il faut envoyer un signal pour que `PID 1` adopte et nettoie le zombie !) [@article_linux_process_states_rsdtz]. Quant à un processus en état **`D`**, il exécute un appel système matériel critique dans le noyau et ne traitera le signal qu'au retour de l'opération d'E/S.
+:::
+
+## 🤹 Contrôle de Tâches du Shell (Job Control : `&`, `jobs`, `bg`, `fg`)
+
+Lorsque vous n'avez qu'un seul terminal ouvert (par exemple à distance), le *Job Control* de `bash` permet de gérer plusieurs tâches en parallèle [@polytech_aknine_grea_se_memo; @redhat_linux_jobs_bg_fg] :
+
+1. **Lancer directement en arrière-plan (`&` final) :** `sleep 120 &` démarre le processus sans bloquer votre invite de commande et affiche `[1] 5420` (numéro de job `[1]` dans ce shell + `PID` système `5420`).
+2. **Vous avez oublié le `&` ?** Pressez **`Ctrl + Z`** (`SIGTSTP` fige la tâche et vous rend la main), puis tapez **`bg`** (*background*) pour qu'elle continue à tourner en coulisse !
+3. **Lister et reprendre :** **`jobs -l`** affiche les tâches de la session courante ; **`fg %1`** (*foreground*) ramène la tâche n°1 au premier plan.
+
+## 🧪 Simulateur : Pilotage des Signaux POSIX & Bascule Premier / Arrière-Plan
+
+Lancez un traitement long, suspendez-le avec `Ctrl+Z`, basculez-le en arrière-plan avec `bg`, puis comparez un arrêt propre `SIGTERM` face à un `kill -9` (`SIGKILL`) sur l'intégrité des verrous :
+
+::: {.card-window}
+#### Banc de Pilotage des Signaux POSIX & Job Control {.bi-sliders2}
+
+:::: {#signal-job-sim}
+::::
+:::
+
+```{ojs}
+//| output: false
+aptitek.createSignalJobControlSimulator("#signal-job-sim")
+```
+
+::: {.lx-brique-nav}
+[⬅️ Brique 5.1 : Anatomie, Filiation & États d'un Processus](anatomie-filiation-etats-processus.qmd)
+<span><strong>TP Isolé :</strong> <code>~/labs/brique-5.2/</code></span>
+[Brique 5.3 : Surveillance Temps Réel & Performance ➡️](surveillance-temps-reel-ressources.qmd)
+:::

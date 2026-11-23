@@ -1,0 +1,136 @@
+---
+title: "Grammaire d'une Commande & Autonomie Documentaire"
+icon: "📖"
+bibliography: bibliography.bib
+categories:
+  - Linux
+  - "Commandes UNIX"
+  - POSIX
+  - Documentation
+description: "Brique 1.3 — Décortiquer la syntaxe commande -options paramètres, distinguer builtins et programmes externes, exploiter Tab/history/Ctrl+R, lire man (sections 1, 2, 3) et colorer le terminal avec echo -e ANSI."
+---
+
+Mémoriser par cœur des centaines d'options est inutile — et impossible. La véritable force d'un utilisateur UNIX repose sur deux piliers : comprendre la **grammaire universelle d'une commande** et savoir **interroger la documentation intégrée hors-ligne** en quelques secondes [@polytech_aknine_grea_se_memo; @gnu_coding_standards_cli].
+
+## 🧩 Anatomie Syntaxique : `commande -options paramètres`
+
+Lorsqu'on valide une ligne avec `Entrée`, `bash` découpe la phrase sur les espaces en **mots distincts** (*tokens*) selon une structure normalisée par POSIX et le projet GNU [@posix_utility_conventions_sec12; @gnu_coding_standards_cli] :
+
+```bash
+$ commande -o --option-longue parametre1 parametre2
+
+```
+
+::: {.row gap=4 mb=4}
+:::: {.col span=4}
+::::: {.card}
+#### La Commande [Verbe]{.concept-badge .tag-success} {.bi-play-circle}
+
+Le tout premier mot désigne l'action à exécuter (sensible à la casse : `Echo` ≠ `echo` !). Il existe deux familles [@labex_builtins_vs_external_commands] :
+
+- **Interne (*builtin*) :** codée directement à l'intérieur de `bash` (`echo`, `type`, `history`, `help`, `exit`). Exécution immédiate sans créer de nouveau programme.
+- **Externe :** programme indépendant installé sur le système (`whatis`, `man`, `uname`, `date`). La commande interne `type` révèle instantanément la nature d'un mot : `type echo man` !
+:::::
+::::
+
+:::: {.col span=4}
+::::: {.card}
+#### Les Options (Flags) [Adverbes]{.concept-badge .tag-info} {.bi-sliders}
+
+Modifient le comportement de la commande [@posix_utility_conventions_sec12; @tatref_posix_conventions] :
+
+- **Format court POSIX (`-x`) :** un seul tiret suivi d'une lettre (ex. `uname -s -r`), **combinables** derrière un unique tiret : `uname -sr` !
+- **Format long GNU (`--mot`) :** deux tirets suivis d'un mot explicite (ex. `uname --kernel-release`), non combinables mais limpides à relire.
+- **Arrêt d'options (`--`) :** un double tiret isolé signale que tout ce qui suit est un paramètre littéral, même s'il débute par `-` !
+:::::
+::::
+
+:::: {.col span=4}
+::::: {.card}
+#### Les Paramètres [Cibles]{.concept-badge .tag-primary} {.bi-bullseye}
+
+Aussi appelés **opérandes** ou **arguments positionnels**, ils indiquent *sur quoi* porte l'action (un message à afficher, le nom d'une rubrique de manuel, un identifiant…).
+
+Dans les synopsis officiels, les crochets `[...]` indiquent un élément **facultatif**, et les points de suspension `...` un élément **répétable** [@man_man_pages_7].
+:::::
+::::
+:::
+
+## ⚡ Productivité Sans Effort : Auto-Complétion `Tab` & Historique
+
+Un administrateur efficace ne retape jamais deux fois la même séquence et ne saisit jamais un nom long en entier [@polytech_aknine_grea_se_memo; @labex_linux_journey] :
+
+| Outil ou Raccourci         | Effet immédiat dans `bash`                                                                             | Astuce d'usage                                                                                                                                                       |
+| :------------------------- | :----------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **`Tab` (1 appui)**        | **Complète automatiquement** le nom de commande ou d'option s'il n'y a qu'un seul candidat             | Réduit drastiquement les fautes de frappe                                                                                                                            |
+| **`Tab` `Tab` (2 appuis)** | **Affiche la liste complète** de toutes les complétions possibles                                      | Idéal quand vous hésitez sur l'orthographe exacte [@polytech_aknine_grea_se_memo]                                                                                    |
+| **Flèches `↑` / `↓`**      | Parcourt séquentiellement les commandes précédemment exécutées                                         | Pratique pour corriger la commande juste au-dessus                                                                                                                   |
+| **`history`**              | Affiche la liste numérotée de votre historique de session                                              | `!42` relance directement l'entrée numéro `42`                                                                                                                       |
+| **`Ctrl + R`**             | Lance la **recherche incrémentale inverse** (`reverse-i-search`)                                       | Tapez quelques lettres du milieu d'une ancienne commande ; `Ctrl+R` passe à l'occurrence précédente, **`Échap`** quitte la recherche [@polytech_aknine_grea_se_memo] |
+| **`!!` et `!$`**           | `!!` répète intégralement la **dernière commande** ; `!$` reprend uniquement son **dernier paramètre** | Gain de temps considérable en enchaînement d'actions                                                                                                                 |
+
+## 📚 Autonomie Documentaire : `--help`, `whatis` et les Sections de `man`
+
+Même coupé d'Internet au fond d'une salle serveur sécurisée, un système GNU/Linux embarque l'intégralité de son encyclopédie technique [@techtarget_linux_man_pages; @stackexchange_how_to_use_man_pages] :
+
+1. **Aide rapide intégrée :** `help echo` (pour une commande interne *builtin* de Bash) ou `uname --help` / `-h` (résumé synthétique d'un programme externe) [@labex_builtins_vs_external_commands].
+2. **Résumé en une ligne (`whatis`) :** `whatis printf` affiche instantanément le rôle de chaque entrée portant ce nom.
+3. **Le Manuel de référence (`man`) :** `man [section] nom` ouvre la fiche complète en **mode interactif plein écran** [@polytech_aknine_grea_se_memo; @man_man_pages_7].
+   - **Navigation interactive dans `man` :** **`Espace`** (page suivante), **`b`** (page précédente), **`↑`/`↓`** (ligne par ligne), **`/motif`** puis **`n`/`N`** (rechercher un mot / occurrence suivante ou précédente), **`h`** (aide mémoire des touches), **`q`** (quitter proprement) [@polytech_aknine_grea_se_memo].
+
+::: {.callout-important}
+#### Pourquoi préciser un numéro de section dans `man section nom` ?
+
+Un même mot désigne parfois à la fois une commande utilisateur, un appel système du noyau et une fonction du langage C ! Le manuel est donc structuré en **sections numérotées** (par défaut, `man` ouvre la première trouvée, généralement la **1**) [@polytech_aknine_grea_se_memo; @man_man_pages_7] :
+
+- **Section `1` :** Commandes exécutables par l'utilisateur (`man 1 printf` → l'utilitaire shell).
+- **Section `2` :** **Appels système** fournis par le noyau Linux en Ring 0 (`man 2 write`, `man 2 uname`).
+- **Section `3` :** **Fonctions de bibliothèques** C (`man 3 printf` → la fonction de `<stdio.h>`).
+- *(Sections complémentaires que nous croiserons plus loin : `5` formats de fichiers de configuration, `7` conventions et vue d'ensemble comme `man 7 signal`, `8` commandes d'administration système).*
+:::
+
+::: {.callout-note collapse="true"}
+#### Pour aller plus loin : `info` (GNU) et les fiches d'exemples `tldr`
+
+Certains outils du projet GNU documentent leurs manuels complets sous forme hypertexte navigable avec la commande **`info`** (`info coreutils`) [@linuxconcept_info_documentation_system]. À l'inverse, lorsque vous cherchez uniquement les 5 exemples concrets les plus courants d'une commande sans lire 800 lignes d'options, l'outil communautaire **`tldr`** (*Too Long; Didn't Read*) affiche une fiche mémo synthétique immédiate [@wiki_tldr_pages; @docnative_tldr_pages_guide].
+:::
+
+## 🎨 Premier Contact Ludique : Codes d'Échappement Couleur ANSI (`echo -e`)
+
+Comment les outils en console affichent-ils du texte gras, souligné ou coloré alors que le canal TTY ne transporte que de simples caractères ? En glissant dans le texte une **séquence d'échappement ANSI** débutant par le caractère `ESC` (`\033` en octal ou `\e` dans Bash), suivi de `[`, d'un ou plusieurs codes séparés par `;`, et terminé par la lettre **`m`** [@polytech_aknine_grea_se_memo; @gist_ansi_escape_codes] !
+
+Avec la commande interne `echo`, l'option **`-e`** active l'interprétation des séquences commençant par `\` (et `\033[0m` réinitialise toujours le style à la fin pour ne pas colorer tout le reste de votre session !) :
+
+```bash
+echo -e "\033[1;32mSuccès !\033[0m Retour au style normal."
+
+```
+
+| Attributs de base (`0–8`)                    | Couleur Texte (`30–37`)               | Couleur Arrière-plan (`40–47`)        |
+| :------------------------------------------- | :------------------------------------ | :------------------------------------ |
+| **`0`** : Réinitialise tout                  | **`30`** : Noir · **`34`** : Bleu     | **`40`** : Noir · **`44`** : Bleu     |
+| **`1`** : Gras / Intense                     | **`31`** : Rouge · **`35`** : Magenta | **`41`** : Rouge · **`45`** : Magenta |
+| **`2`** : Fin (atténué) · **`4`** : Souligné | **`32`** : Vert · **`36`** : Cyan     | **`42`** : Vert · **`46`** : Cyan     |
+| **`7`** : Vidéo inversée · **`8`** : Caché   | **`33`** : Jaune · **`37`** : Blanc   | **`43`** : Jaune · **`47`** : Blanc   |
+
+## 🧪 Simulateur : Analyseur Syntaxique POSIX & Studio Couleurs ANSI
+
+Décomposez les jetons d'une commande selon les règles POSIX/GNU et composez en temps réel vos propres séquences `\033[CODEm` :
+
+::: {.card-window}
+#### Décodeur Syntaxique POSIX & Studio Couleurs ANSI {.bi-palette}
+
+:::: {#cmd-ansi-sim}
+::::
+:::
+
+```{ojs}
+//| output: false
+aptitek.createCommandAnsiSimulator("#cmd-ansi-sim")
+```
+
+::: {.lx-brique-nav}
+[⬅️ Brique 1.2 : Terminal, Console, TTY & Shell](terminal-console-tty-shell.qmd)
+<span><strong>TP Isolé :</strong> <code>~/labs/brique-1.3/</code></span>
+[Brique 2.1 : Hiérarchie FHS & Navigation Spatiale ➡️](arborescence-fhs-navigation.qmd)
+:::

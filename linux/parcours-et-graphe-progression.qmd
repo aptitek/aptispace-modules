@@ -1,0 +1,167 @@
+---
+title: "Cursus GNU/Linux : Graphe de Dépendances & Parcours"
+icon: "🗺️"
+bibliography: bibliography.bib
+categories:
+  - Linux
+  - POSIX
+  - Méthodologie
+  - Ressources
+description: "Architecture pédagogique sans circularité en 8 chapitres et 24 briques atomiques, contrat d'isolation des TP et parcours à la carte (14h, 21h, 28h+)."
+---
+
+Apprendre un système de la famille UNIX échoue souvent dès la première heure à cause d'une **circularité pédagogique** bien connue : demander à un débutant d'installer une machine virtuelle puis de taper `sudo apt update` ou d'éditer `/etc/NetworkManager/NetworkManager.conf` alors qu'il ignore encore ce que sont un chemin absolu, un éditeur en console, le compte `root` ou un gestionnaire de paquets [@ward2014_how_linux_works; @labex_linux_journey].
+
+::: {.callout-important}
+#### Loi fondamentale du cursus : Zéro Circularité & Indépendance de Distribution
+
+1. **Aucune commande ni aucun fichier système n'est manipulé avant que son concept sous-jacent n'ait été expliqué.** L'apprentissage démarre immédiatement dans un **bac à sable prêt à l'emploi** (terminal préconfiguré sur **elementary OS**, machine déjà prête ou conteneur d'exercice), tandis que l'installation complète d'un OS est isolée dans un [Atelier Autonome Hors-Graphe](atelier-virtualisation-installation.qmd).
+2. **Approche agnostique de la distribution :** les mécanismes enseignés reposent sur le **noyau Linux** et le standard **POSIX** [@ieee_1003_1_2024; @kerrisk_tlpi_2010]. Lorsqu'un outil ou un chemin varie selon les familles (**Debian / Ubuntu / elementary OS**, **Fedora / RHEL**, **Arch Linux**, **Alpine**), les équivalences sont systématiquement mises en regard [@archwiki_pacman_rosetta].
+:::
+
+## 🧭 Architecture en 8 Chapitres × 3 Briques Atomiques (28h)
+
+Le programme est découpé en **8 chapitres de poids identique** (~3h30 chacun, soit **28 heures** hors atelier optionnel), eux-mêmes divisés en **3 briques atomiques d'environ 1h10** (30 minutes de modèle mental + 40 minutes de pratique isolée dans `~/labs/brique-X.Y/`).
+
+| Chapitre  | Thème central                      | Prérequis stricts                                           | Autonomie d'enseignement                                 |
+| :-------- | :--------------------------------- | :---------------------------------------------------------- | :------------------------------------------------------- |
+| **Ch. 1** | Noyau, POSIX, Terminal & Shell     | *Aucun (Point d'entrée)*                                    | Toujours autonome                                        |
+| **Ch. 2** | Arborescence, Fichiers & Inodes    | Ch. 1                                                       | L'étudiant sait lancer une commande simple               |
+| **Ch. 3** | Lecture, Flux, Tubes & *Text-Fu*   | Ch. 1, Ch. 2                                                | L'étudiant sait naviguer avec `cd` et `ls`               |
+| **Ch. 4** | Utilisateurs, Permissions & `sudo` | Ch. 2 (Inodes), Ch. 3 (`cat`/`grep`)                        | L'étudiant connaît les chemins et la lecture de fichiers |
+| **Ch. 5** | Processus, Signaux & Ressources    | Ch. 2 (`/proc`), Ch. 3 (Tubes), Ch. 4 (`UID`)               | L'étudiant comprend les notions d'utilisateur et de flux |
+| **Ch. 6** | Automatisation & Scripting Bash    | Ch. 3 (Flux), Ch. 4 (`chmod +x`), Ch. 5 (`PID`/État)        | **Indépendant des Ch. 7 et 8** *(branche Dev / Data)*    |
+| **Ch. 7** | Matériel, Stockage, Paquets & Boot | Ch. 2 (FHS), Ch. 4 (`sudo`), Ch. 5 (Démons)                 | **Indépendant du Ch. 6** *(branche SysAdmin)*            |
+| **Ch. 8** | Réseau, Journaux & Services        | Ch. 3 (Édition/`grep`), Ch. 4 (`sudo`), Ch. 7 (`systemctl`) | Bac à sable avec `sudo` et services préinstallés         |
+
+## 🧪 Explorateur Interactif du Graphe de Dépendances & des Parcours
+
+Sélectionnez l'un des **3 parcours types** ou cliquez directement sur un chapitre du graphe pour inspecter ses prérequis transitifs et ses briques :
+
+::: {.card-window}
+#### Graphe de Dépendances des 8 Chapitres & Parcours {.bi-diagram-3}
+
+:::: {#linux-dag-sim}
+::::
+:::
+
+```{ojs}
+//| output: false
+aptitek.createCurriculumDagSimulator("#linux-dag-sim")
+```
+
+## 🧱 Index Complet des 24 Briques & Modules Complémentaires
+
+::: {.row gap=4 mb=4}
+:::: {.col span=6}
+::::: {.card}
+#### Chapitre 1 — Noyau, POSIX, Terminal & Shell [Entrée]{.concept-badge .tag-success} {.bi-terminal}
+
+1. [Architecture GNU/Linux & Norme POSIX](architecture-gnu-linux-posix.qmd) *(Brique 1.1)*
+2. [Terminal, Console, TTY & Shell](terminal-console-tty-shell.qmd) *(Brique 1.2)*
+3. [Grammaire d'une Commande & Manuel](grammaire-commandes-et-manuel.qmd) *(Brique 1.3)*
+:::::
+::::
+
+:::: {.col span=6}
+::::: {.card}
+#### Chapitre 2 — Arborescence, Fichiers & Inodes [Ch. 1]{.concept-badge .tag-info} {.bi-folder2-open}
+
+1. [Hiérarchie FHS & Navigation Spatiale](arborescence-fhs-navigation.qmd) *(Brique 2.1)*
+2. [Cycle de Vie des Fichiers & Globbing](cycle-de-vie-fichiers-globbing.qmd) *(Brique 2.2)*
+3. [Inodes POSIX, Horodatages & Liens](inodes-horodatages-et-liens.qmd) *(Brique 2.3)*
+:::::
+::::
+:::
+
+::: {.row gap=4 mb=4}
+:::: {.col span=6}
+::::: {.card}
+#### Chapitre 3 — Lecture, Flux, Tubes & Text-Fu [Ch. 1–2]{.concept-badge .tag-info} {.bi-funnel}
+
+1. [Lecture Paginée, Comparaison & Édition](lecture-comparaison-edition-console.qmd) *(Brique 3.1)*
+2. [Les 3 Flux Standard, Redirections & Pipes](flux-standard-redirections-pipes.qmd) *(Brique 3.2)*
+3. [Pipelines de Données, `find` & Regex](pipelines-recherche-et-regex.qmd) *(Brique 3.3)*
+:::::
+::::
+
+:::: {.col span=6}
+::::: {.card}
+#### Chapitre 4 — Identités, Droits & `sudo` [Ch. 2–3]{.concept-badge .tag-warning} {.bi-shield-lock}
+
+1. [Utilisateurs, Groupes & Fichiers d'Identité](utilisateurs-groupes-identite.qmd) *(Brique 4.1)*
+2. [Permissions POSIX, `umask` & Bits Spéciaux](permissions-posix-et-bits-speciaux.qmd) *(Brique 4.2)*
+3. [Administration des Comptes & Délégation `sudo`](administration-comptes-et-sudo.qmd) *(Brique 4.3)*
+:::::
+::::
+:::
+
+::: {.row gap=4 mb=4}
+:::: {.col span=6}
+::::: {.card}
+#### Chapitre 5 — Processus, Signaux & Ressources [Ch. 2–4]{.concept-badge .tag-primary} {.bi-cpu}
+
+1. [Anatomie, Filiation & États d'un Processus](anatomie-filiation-etats-processus.qmd) *(Brique 5.1)*
+2. [Signaux POSIX & Contrôle de Tâches](signaux-posix-controle-taches.qmd) *(Brique 5.2)*
+3. [Surveillance Temps Réel & Performance](surveillance-temps-reel-ressources.qmd) *(Brique 5.3)*
+:::::
+::::
+
+:::: {.col span=6}
+::::: {.card}
+#### Chapitre 6 — Automatisation & Scripting Bash [Branche Dev]{.concept-badge .tag-success} {.bi-file-earmark-code}
+
+1. [Environnement du Shell, Variables & Quotage](environnement-variables-et-quotage.qmd) *(Brique 6.1)*
+2. [Scripts Exécutables, Shebang & Paramètres](scripts-executables-et-parametres.qmd) *(Brique 6.2)*
+3. [Codes de Retour `$?`, Tests & Boucles](codes-retour-tests-et-boucles.qmd) *(Brique 6.3)*
+:::::
+::::
+:::
+
+::: {.row gap=4 mb=4}
+:::: {.col span=6}
+::::: {.card}
+#### Chapitre 7 — Matériel, Stockage, Paquets & Boot [Branche Admin]{.concept-badge .tag-warning} {.bi-hdd-stack}
+
+1. [Périphériques, Disques, Montage & `fstab`](peripheriques-disques-et-montage.qmd) *(Brique 7.1)*
+2. [Archives `tar` & Gestionnaires de Paquets](archives-et-gestionnaires-paquets.qmd) *(Brique 7.2)*
+3. [Séquence de Boot, `systemd` & `cron`](demarrage-systemd-et-cron.qmd) *(Brique 7.3)*
+:::::
+::::
+
+:::: {.col span=6}
+::::: {.card}
+#### Chapitre 8 — Réseau, Journaux & Services [Synthèse]{.concept-badge .tag-danger} {.bi-hdd-network}
+
+1. [Configuration Réseau, `iproute2` & SSH](reseau-diagnostic-et-ssh.qmd) *(Brique 8.1)*
+2. [Observabilité, Journaux `journald` & Audit](observabilite-journaux-et-audit.qmd) *(Brique 8.2)*
+3. [Mise en Production d'un Service](deploiement-services-production.qmd) *(Brique 8.3)*
+:::::
+::::
+:::
+
+::: {.row gap=4 mb=4}
+:::: {.col span=4}
+::::: {.card}
+#### Atelier Hors-Graphe {.bi-pc-display-horizontal}
+
+[Virtualisation & Installation d'OS](atelier-virtualisation-installation.qmd) : VirtualBox, ISO elementary OS / Ubuntu / Debian, partitionnement, *Guest Additions* et NetworkManager.
+:::::
+::::
+
+:::: {.col span=4}
+::::: {.card}
+#### Aide-Mémoire Rapide {.bi-lightning-charge}
+
+[Aide-Mémoire GNU/Linux & Bash](cheatsheet.qmd) : tables de référence rapide (raccourcis, ANSI, `chmod`, flux, signaux, `systemctl`, `iproute2`).
+:::::
+::::
+
+:::: {.col span=4}
+::::: {.card}
+#### Références & Bac à Sable TP {.bi-journal-bookmark}
+
+[Ressources & Environnement Labs](resources.qmd) : standards officiels (POSIX, FHS, man7) et guide d'exécution des 24 TP isolés.
+:::::
+::::
+:::

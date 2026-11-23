@@ -1,0 +1,103 @@
+---
+title: "Pipelines de Données, Recherche find & Expressions Régulières"
+icon: "🔎"
+bibliography: bibliography.bib
+categories:
+  - Linux
+  - "Recherche & Filtres"
+  - "Flux & Pipes"
+  - "Commandes UNIX"
+description: "Brique 3.3 — Découper, trier et agréger des flux tabulaires (cut, tr, sort, uniq), chercher dans l'arborescence avec find et analyser des journaux HTTP avec grep -E et les expressions régulières."
+---
+
+Relier de petits filtres texte par des tubes `|` transforme votre terminal en un véritable moteur d'analyse de données capable de fouiller des millions de lignes de journaux en une fraction de seconde [@servercake_pipe_cut_sort_uniq_tr; @framabook_ligne_de_commande].
+
+## 🪚 Filtres Tabulaires : `cut`, `tr`, `sort` et le Duo Indissociable `sort | uniq`
+
+Ces quatre utilitaires POSIX lisent `stdin` ligne par ligne et émettent le flux transformé sur `stdout` [@servercake_pipe_cut_sort_uniq_tr; @sorbonne_environnement_unix] :
+
+::: {.row gap=4 mb=4}
+:::: {.col span=6}
+::::: {.card}
+#### Découper et Nettoyer (`cut` & `tr`) {.bi-layout-three-columns}
+
+- **`cut -d ':' -f 1,3`** : découpe chaque ligne selon le délimiteur `-d` (tabulation par défaut) et extrait uniquement les colonnes `-f` demandées (`cut -c 1-10` extrait par position de caractères) [@polytech_aknine_grea_se_memo].
+- **`tr 'a-z' 'A-Z'`** (*translate*) : remplace caractère par caractère sur `stdin`. Très précieux avec **`tr -d '\r'`** (supprime les retours chariot Windows) ou **`tr -s ' '`** (fusionne les espaces multiples en un seul) !
+:::::
+::::
+
+:::: {.col span=6}
+::::: {.card}
+#### Trier et Compter (`sort` & `uniq -c`) {.bi-sort-numeric-down}
+
+- **`sort`** : trie alphabétiquement par défaut ; **`-n`** effectue un vrai tri **numérique** (`2` avant `10` !), **`-r`** inverse l'ordre (*reverse*), **`-h`** comprend les tailles `2K`/`5M`/`1G`, **`-k 2`** trie sur la 2e colonne.
+- **`uniq`** : élimine les doublons (**`-c`** compte le nombre d'occurrences de chaque ligne, **`-d`** n'affiche que les doublons).
+- **Règle absolue :** **`uniq` ne compare que les lignes adjacentes** ! Placez toujours `sort` juste avant `uniq` : `... | sort | uniq -c | sort -rn` [@servercake_pipe_cut_sort_uniq_tr].
+:::::
+::::
+:::
+
+::: {.callout-note collapse="true"}
+#### Pour aller plus loin : Fusion et Agrégation avec `paste`, `join` et `awk`
+
+Lorsque vos données sont réparties sur plusieurs fichiers ou nécessitent un calcul arithmétique en bout de pipeline [@sorbonne_environnement_unix; @framabook_ligne_de_commande] :
+
+- **`paste f1.txt f2.txt`** juxtapose horizontalement deux fichiers côte à côte ligne par ligne.
+- **`join f1.txt f2.txt`** réalise une jointure relationnelle (comme en SQL) sur une colonne clé commune préalablement triée.
+- **`awk '{somme += $9} END {print somme}' access.log`** additionne une colonne numérique et affiche le total ou la moyenne (`somme/NR`) en une seule passe !
+:::
+
+## 🧭 Chercher des Fichiers par Critères avec `find`
+
+Contrairement au globbing (`*.txt`) qui ne regarde que le dossier immédiat, **`find`** parcourt récursivement toute une sous-arborescence en inspectant les inodes [@polytech_aknine_grea_se_memo; @man_findutils_gnu] :
+
+```bash
+# Chercher par nom (toujours entourer le motif de guillemets pour que find l'évalue lui-même !)
+find ~/labs -name "*.log"
+
+# Combiner type (-type f fichier, d dossier, l symlink), taille (+10M, -50k) et silence sur erreurs :
+find /var -type f -name "*.log" -size +1M 2>/dev/null
+
+```
+
+## 🧬 Filtrer le Contenu par Expressions Régulières (`grep -E`)
+
+Là où `find` cherche des *noms de fichiers* dans l'arbre, **`grep`** (*Global Regular Expression Print*) inspecte **l'intérieur des lignes de texte** et conserve celles qui valident une **expression régulière** (*regex*) [@polytech_aknine_grea_se_memo; @uqam_inf1070_regex; @gnu_grep_regular_expressions].
+
+Privilégiez **`grep -E`** (*Extended Regular Expressions*, standard POSIX ERE) pour éviter d'échapper les quantificateurs, combiné aux options **`-i`** (insensible à la casse), **`-v`** (inverser : garder ce qui *ne matche pas*), **`-n`** (afficher le n° de ligne), **`-c`** (compter les lignes) ou **`-o`** (n'extraire *que* le fragment correspondant) :
+
+| Symbole Regex (`grep -E`)              | Signification précise *(Attention : différent des jokers du Shell !)*                          | Exemple concret sur `access.log`                            |
+| :------------------------------------- | :--------------------------------------------------------------------------------------------- | :---------------------------------------------------------- |
+| **`^`** et **`$`**                     | **Ancres** de tout début (`^`) et de toute fin (`$`) de ligne                                  | `^192\.168\.1\.10` (IP en début de ligne)                   |
+| **`.`** et **`\.`**                    | `.` = **n'importe quel caractère** ; `\.` = un vrai point littéral                             | `\.html` (fin d'URL `.html`)                                |
+| **`[0-9]`** / **`[^0-9]`**             | Un caractère dans la classe / `[^...]` tout caractère *sauf* ceux-ci                           | `[0-9]{3}` (code HTTP à 3 chiffres)                         |
+| **`?`**, **`*`**, **`+`**, **`{n,m}`** | Répète l'élément précédent : `0–1` fois (`?`), `0–N` (`*`), **`1–N` (`+`)**, ou `n` à `m` fois | `https?` (`http` ou `https`)                                |
+| **`(A`&#124;`B)`**                     | **Alternation** logique : motif `A` **ou** motif `B`                                           | `" (404`&#124;`500) ` (erreurs clientes 404 ou serveur 500) |
+
+```bash
+# Cas réel sur ~/labs/brique-3.3/access.log : classer les IPs générant le plus d'erreurs 404
+grep -E '" 404 ' access.log | cut -d ' ' -f 1 | sort | uniq -c | sort -rn
+
+```
+
+## 🧪 Simulateur : Pipeline UNIX & Testeur d'Expressions Régulières sur `access.log`
+
+Modifiez librement l'expression régulière `grep -E`, choisissez la colonne extraite par `cut` et observez en direct pourquoi omettre `sort` fausse le décompte `uniq -c` :
+
+::: {.card-window}
+#### Atelier Pipeline UNIX & Expressions Régulières {.bi-funnel-fill}
+
+:::: {#pipeline-regex-sim}
+::::
+:::
+
+```{ojs}
+//| output: false
+aptitek.createTextPipelineRegexSimulator("#pipeline-regex-sim")
+```
+
+::: {.lx-brique-nav}
+[⬅️ Brique 3.2 : Les 3 Flux Standard, Redirections & Pipes](flux-standard-redirections-pipes.qmd)
+<span><strong>TP Isolé :</strong> <code>~/labs/brique-3.3/</code></span>
+[Brique 4.1 : Utilisateurs, Groupes & Fichiers d'Identité ➡️](utilisateurs-groupes-identite.qmd)
+:::

@@ -1,0 +1,109 @@
+---
+title: "Séquence de Boot, Démons systemd & Planification cron"
+icon: "🚀"
+bibliography: bibliography.bib
+categories:
+  - Linux
+  - "OS & Amorçage"
+  - "Systemd & Services"
+  - Administration
+description: "Brique 7.3 — Comprendre les 4 étapes du démarrage (UEFI → GRUB → Noyau/initramfs → systemd PID 1), piloter les services avec systemctl et planifier les tâches récurrentes avec cron."
+---
+
+Que se passe-t-il exactement entre la pression du bouton d'alimentation et l'apparition de votre invite de commande ? Et comment un serveur maintient-il ses services actifs 24h/24 tout en exécutant ses sauvegardes à 3h du matin ? Tout s'articule autour de la **chaîne d'amorçage**, du gestionnaire **`systemd`** et du planificateur **`cron`** [@video_linux_boot_process_uefi_grub_systemd; @article_systemd_explained_units_targets].
+
+## ⛓️ Les 4 Étapes Chronologiques du Démarrage Linux
+
+Quelle que soit la distribution, l'amorçage suit une cascade stricte de **4 relais** [@video_linux_boot_process_uefi_grub_systemd; @wiki_uefi; @debian_wiki_initramfs] :
+
+::: {.row gap=4 mb=4}
+:::: {.col span=3}
+::::: {.card}
+#### Firmware UEFI / BIOS [Étape 1]{.concept-badge .tag-warning} {.bi-motherboard}
+
+Vérifie l'intégrité matérielle (*POST*) et cherche sur la partition système EFI (`/boot/efi`) le chargeur d'amorçage enregistré.
+:::::
+::::
+
+:::: {.col span=3}
+::::: {.card}
+#### Chargeur GRUB [Étape 2]{.concept-badge .tag-info} {.bi-list-ul}
+
+Affiche le menu de démarrage (permettant de choisir un noyau précédent en cas de pépin !) et charge le fichier noyau en RAM.
+:::::
+::::
+
+:::: {.col span=3}
+::::: {.card}
+#### Noyau & `initramfs` [Étape 3]{.concept-badge .tag-primary} {.bi-cpu}
+
+`vmlinuz` s'appuie sur le mini-disque RAM temporaire **`initramfs`** pour charger les pilotes de stockage avant de monter la vraie racine `/` [@debian_wiki_initramfs].
+:::::
+::::
+
+:::: {.col span=3}
+::::: {.card}
+#### `systemd` (`PID 1`) [Étape 4]{.concept-badge .tag-success} {.bi-diagram-3}
+
+Ancêtre universel de tous les processus (vu en [Brique 5.1](anatomie-filiation-etats-processus.qmd)), il monte `/etc/fstab` et lance les services en parallèle [@freedesktop_systemd_man].
+:::::
+::::
+:::
+
+## ⚙️ Piloter les Démons avec `systemctl`
+
+Un **démon** (*daemon*, dont le nom finit souvent par `d` comme `sshd` ou `crond`) est un service tournant en arrière-plan sans terminal rattaché. Sur la quasi-totalité des distributions modernes (Debian, Ubuntu, *elementary OS*, Fedora, RHEL, Arch, openSUSE), **`systemctl`** pilote ces unités `.service` en distinguant **l'action immédiate** de **l'activation au prochain démarrage** [@adminschoice_systemctl_commands_reference; @article_systemd_explained_units_targets] :
+
+| Commande `systemctl`                            | Effet immédiat en RAM                                                                                                           | Effet au prochain démarrage                              |
+| :---------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------ | :------------------------------------------------------- |
+| **`systemctl status nginx`**                    | Affiche l'état détaillé (`active (running)`), le `PID` et les dernières lignes de journal *(sans besoin de `sudo` pour lire !)* | Aucun changement                                         |
+| **`sudo systemctl start` / `stop` `nginx`**     | Démarre ou arrête le service **maintenant**                                                                                     | Aucun changement                                         |
+| **`sudo systemctl restart` / `reload` `nginx`** | Redémarre complètement *(ou recharge la config sans couper les clients avec `reload`)*                                          | Aucun changement                                         |
+| **`sudo systemctl enable` / `disable` `nginx`** | Aucun effet immédiat *(sauf si l'on ajoute `--now` !)*                                                                          | **Active ou désactive le lancement automatique au boot** |
+
+*(Bon réflexe serveur associé à `systemd` : vérifiez toujours l'heure et la synchronisation NTP avec **`timedatectl status`** ainsi que l'encodage régional UTF-8 avec **`locale`** !).*
+
+## ⏰ Planifier des Tâches Récurrentes avec `cron` (`/etc/crontab` & `crontab -e`)
+
+Pour exécuter automatiquement un script ou une commande à horaire fixe, chaque ligne d'une table **`crontab`** commence par **5 champs temporels** (`*` = « chaque valeur possible », `*/5` = « toutes les 5 unités ») [@man_cron_crontab_5; @watchgoose_systemd_timer_vs_cron] :
+
+```text
+# ┌───────────── Minute (0 - 59)
+# │ ┌─────────── Heure (0 - 23)
+# │ │ ┌───────── Jour du mois (1 - 31)
+# │ │ │ ┌─────── Mois (1 - 12)
+# │ │ │ │ ┌───── Jour de la semaine (0 - 7, où 0 et 7 = Dimanche, 1 = Lundi)
+# │ │ │ │ │
+ 30 2 * * *  /home/student/scripts/sauvegarde.sh
+```
+
+- **Table personnelle d'un utilisateur :** **`crontab -e`** pour l'éditer (toujours utiliser des **chemins absolus** dans vos scripts `cron` !), **`crontab -l`** pour lister vos tâches actives.
+- **Table globale du système (`/etc/crontab` et `/etc/cron.daily/`) :** comporte une **6e colonne indiquant sous quel compte utilisateur** lancer la tâche (ex. `0 0 * * * root /usr/sbin/logrotate /etc/logrotate.conf` ou le raccourci lisible `@daily`) pour assurer la rotation et la compression quotidienne des fichiers journaux [@man_cron_crontab_5] !
+
+::: {.callout-note collapse="true"}
+#### Alternative moderne : les `systemd.timer`
+
+En complément du vénérable `cron` POSIX, `systemd` propose des unités `.timer` (`systemctl list-timers`) capables de rattraper automatiquement une tâche manquée si la machine était éteinte à l'heure prévue (`Persistent=true`) et de journaliser chaque exécution directement dans `journald` [@watchgoose_systemd_timer_vs_cron].
+:::
+
+## 🧪 Simulateur : Les 4 Étapes du Boot, États `systemctl` & Décodeur `crontab`
+
+Explorez la chaîne UEFI → `systemd`, testez l'indépendance entre `start/stop` et `enable/disable`, et décodez visuellement les 5 étoiles de `cron` :
+
+::: {.card-window}
+#### Chronologie de Boot, Unités systemd & Planification cron {.bi-clock-history}
+
+:::: {#boot-systemd-sim}
+::::
+:::
+
+```{ojs}
+//| output: false
+aptitek.createBootSystemdCronSimulator("#boot-systemd-sim")
+```
+
+::: {.lx-brique-nav}
+[⬅️ Brique 7.2 : Archives `tar` & Gestionnaires de Paquets](archives-et-gestionnaires-paquets.qmd)
+<span><strong>TP Isolé :</strong> <code>~/labs/brique-7.3/</code></span>
+[Brique 8.1 : Configuration Réseau, `iproute2` & SSH ➡️](reseau-diagnostic-et-ssh.qmd)
+:::

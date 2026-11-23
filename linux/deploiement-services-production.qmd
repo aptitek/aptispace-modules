@@ -1,0 +1,135 @@
+---
+title: "Mise en Production d'un Service (Synthèse Pratique)"
+icon: "🏗️"
+bibliography: bibliography.bib
+categories:
+  - Linux
+  - "Systemd & Services"
+  - Administration
+  - DevOps
+description: "Brique 8.3 — Appliquer la boucle complète d'administration (installation, configuration /etc, droits, systemctl, ss -tulpn, journaux) sur Nginx + PHP-FPM, vsftpd chroot, CUPS et Postfix."
+---
+
+Cette brique finale relie **l'intégralité des compétences du cursus** : qu'il s'agisse d'un serveur web, d'un dépôt de fichiers, d'un serveur d'impression ou d'un relais de messagerie, mettre proprement un service en production sous GNU/Linux suit **toujours la même boucle disciplinée en 6 étapes** [@ward2014_how_linux_works; @labex_linux_journey].
+
+## 🔄 La Boucle Universelle de Déploiement en 6 Étapes
+
+1. **Installer le paquet officiel** via le gestionnaire de votre distribution (`sudo apt update && sudo apt install ...`, `sudo dnf install ...`, `sudo pacman -S ...`).
+2. **Sauvegarder la configuration d'origine** dans `/etc/` avant toute retouche : `sudo cp /etc/service.conf /etc/service.conf.bak`.
+3. **Éditer la configuration minimale durcie** (`sudo nano ...`) puis **lancer le validateur syntaxique** intégré du démon (`sudo nginx -t`, `sudo sshd -t`, `sudo postfix check`).
+4. **Vérifier propriétaires et permissions** (`chown`, `chmod`) sur les répertoires de données servis.
+5. **Activer et redémarrer l'unité `systemd`** : `sudo systemctl enable --now <service>` puis `sudo systemctl restart <service>` et `systemctl status <service>`.
+6. **Contrôler l'ouverture réseau et les journaux** : `sudo ss -tulpn`, test client réel (`curl`, `ftp`, `lpq`, `mailq`) et `sudo journalctl -u <service> -n 30`.
+
+## 🛠️ Quatre Cas Fils Rouges par Spécialité Métier
+
+Explorez ci-dessous les quatre déploiements de référence (les chemins standards inter-distributions et la convention Debian / Ubuntu / *elementary OS* sont tous deux précisés) :
+
+::: {.card-window}
+#### Fiches d'Implémentation par Profil (Web/DevOps & Infra/SysAdmin) {.bi-hdd-network}
+
+:::: {.tabs}
+##### Nginx + PHP-FPM {.bi-globe2}
+
+Déployer un serveur HTTP haute performance délégant les scripts `.php` au moteur **PHP-FPM** via un socket Unix local [@nginx_official_fastcgi_docs] :
+
+```bash
+# 1. Installation (ex. Debian / Ubuntu / elementary OS ; dnf install nginx php-fpm sous Fedora/RHEL)
+sudo apt update && sudo apt install -y nginx php-fpm
+
+# 2. Dans /etc/nginx/sites-enabled/default (ou /etc/nginx/conf.d/default.conf en standard amont),
+#    activer le passage FastCGI vers le socket PHP-FPM installé dans /run/php/ :
+#    location ~ \.php$ {
+#        include snippets/fastcgi-php.conf;
+#        fastcgi_pass unix:/run/php/php-fpm.sock;
+#    }
+
+# 3. Tester la syntaxe AVANT de redémarrer, puis contrôler le port 80 :
+sudo nginx -t && sudo systemctl restart nginx
+sudo ss -tulpn | grep ':80'
+curl -I http://127.0.0.1/
+
+```
+
+##### vsftpd en Prison chroot {.bi-folder-symlink}
+
+Déployer le démon **Very Secure FTP Daemon (`vsftpd`)** en enfermant chaque utilisateur authentifié dans son propre répertoire pour lui interdire de remonter vers `/` [@vsftpd_conf_man5] :
+
+```bash
+sudo apt install -y vsftpd
+sudo cp /etc/vsftpd.conf /etc/vsftpd.conf.bak
+```
+
+Directives clés à activer dans `/etc/vsftpd.conf` :
+
+```ini
+anonymous_enable=NO
+local_enable=YES
+write_enable=YES
+chroot_local_user=YES
+```
+
+```bash
+# Créer un utilisateur dédié avec une racine non inscriptible et un sous-dossier 'depot' :
+sudo useradd -m -s /bin/bash ftpuser
+sudo chmod 555 /home/ftpuser
+sudo mkdir -p /home/ftpuser/depot && sudo chown ftpuser:ftpuser /home/ftpuser/depot
+sudo systemctl enable --now vsftpd && sudo systemctl restart vsftpd
+```
+
+##### Impression CUPS {.bi-printer}
+
+Administrer une file d'impression réseau ou locale avec **CUPS (*Common UNIX Printing System*)** sur le port `631` [@cups_openprinting_docs] :
+
+```bash
+sudo apt install -y cups
+sudo systemctl enable --now cups && sudo systemctl status cups
+
+# Interface d'administration Web locale : http://localhost:631
+lp /etc/hostname    # Envoyer un document texte de test dans la file d'impression
+lpq                 # Afficher les travaux en attente (et leur numéro d'identifiant)
+cancel <numero_id>  # Annuler proprement une tâche bloquée dans la file
+```
+
+##### Relais Postfix (MTA) {.bi-envelope-at}
+
+Configurer un agent de transfert de courrier **Postfix** local et inspecter sa file d'attente SMTP [@postfix_official_docs] :
+
+```bash
+sudo apt install -y postfix mailutils
+
+# Paramètres essentiels dans /etc/postfix/main.cf :
+# myhostname = serveur.exemple.lan
+# mydomain = exemple.lan
+# myorigin = $mydomain
+# inet_interfaces = loopback-only
+
+sudo postfix check && sudo systemctl restart postfix
+echo "Rapport automatique OK" | mail -s "Test Monitoring" student@localhost
+mailq # Inspecter la file d'attente des messages (postsuper -d <ID> pour purger)
+
+```
+::::
+:::
+
+## 🧪 Simulateur : Déploiement & Résolution de Pannes de Production sur les 4 Services
+
+Sélectionnez votre service fil rouge, inspectez sa configuration et son test de validation, puis cliquez sur **Simuler panne prod** pour vous entraîner au diagnostic réel :
+
+::: {.card-window}
+#### Simulateur de Mise en Production & Diagnostic Serveur {.bi-wrench-adjustable-circle}
+
+:::: {#service-deploy-sim}
+::::
+:::
+
+```{ojs}
+//| output: false
+aptitek.createServiceDeploySimulator("#service-deploy-sim")
+```
+
+::: {.lx-brique-nav}
+[⬅️ Brique 8.2 : Observabilité, Journaux `journald` & Audit](observabilite-journaux-et-audit.qmd)
+<span><strong>TP Isolé :</strong> <code>~/labs/brique-8.3/</code></span>
+[Atelier Hors-Graphe : Virtualisation & Installation d'OS ➡️](atelier-virtualisation-installation.qmd)
+:::

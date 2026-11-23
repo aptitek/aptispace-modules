@@ -1,0 +1,106 @@
+---
+title: "Cycle de Vie des Fichiers & Jokers (Globbing)"
+icon: "🗂️"
+bibliography: bibliography.bib
+categories:
+  - Linux
+  - "Système de Fichiers"
+  - "Commandes UNIX"
+  - "Bash & CLI"
+description: "Brique 2.2 — Créer, inspecter (magic bytes avec file), copier, renommer et supprimer dans ~ avec touch, mkdir -p, cp, mv, rm, et sélectionner en masse avec les métacaractères *, ? et [...]."
+---
+
+Travailler proprement dans son espace personnel `~` ne requiert aucun privilège administrateur. En revanche, deux vérités fondamentales distinguent immédiatement Linux des interfaces graphiques grand public : **l'extension d'un fichier ne définit pas sa nature réelle**, et **la suppression en ligne de commande ne passe par aucune corbeille** [@polytech_aknine_grea_se_memo; @man_chmod_chown_1].
+
+## 🔍 Extension ≠ Nature Réelle : l'Inspection par `file`
+
+Sous Windows, renommer `rapport.pdf` en `rapport.txt` trompe l'explorateur qui tente de l'ouvrir dans le Bloc-notes. Sous Linux, les extensions (`.txt`, `.sh`, `.tar.gz`) ne sont que des **repères visuels pour l'humain** : le système identifie le format véritable d'un fichier en lisant ses premiers octets internes (*magic numbers*, par exemple `%PDF-` ou `0x7F 'E' 'L' 'F'`) grâce à la commande **`file`** [@polytech_aknine_grea_se_memo; @labex_linux_journey] :
+
+```bash
+file facture_suspecte.txt
+# facture_suspecte.txt: PDF document, version 1.7, 4 pages
+
+```
+
+## 🛠️ Le Cycle de Vie Complet dans `~`
+
+Toutes les commandes suivantes proviennent des utilitaires standards POSIX / GNU Coreutils et se comportent à l'identique sur toutes les distributions [@man_chmod_chown_1; @coreutils_intro_informatique_annecy] :
+
+| Étape                         | Commande type             | Ce qui se passe réellement                                                                                | Options essentielles                                                                                             |
+| :---------------------------- | :------------------------ | :-------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------- |
+| **Créer un fichier vide**     | `touch notes.md`          | Crée le fichier s'il est absent, sinon rafraîchit sa date de modification [@polytech_aknine_grea_se_memo] | `touch a.txt b.txt` (création multiple)                                                                          |
+| **Créer une arborescence**    | `mkdir -p cours/tp1/data` | Crée le dossier et tous ses dossiers parents manquants d'un seul coup                                     | **`-p`** (*parents*) évite toute erreur si le dossier existe déjà                                                |
+| **Copier**                    | `cp notes.md copie.md`    | Duplique les octets vers un nouveau fichier indépendant                                                   | **`-r`** (*recursive*) obligatoire pour copier un dossier entier ; **`-i`** demande confirmation avant d'écraser |
+| **Déplacer *ou* Renommer**    | `mv copie.md archive.md`  | Sous UNIX, **renommer et déplacer sont une seule et même commande** !                                     | `mv archive.md cours/tp1/` déplace ; **`-i`** protège contre l'écrasement                                        |
+| **Supprimer un dossier vide** | `rmdir dossier_vide`      | Refuse par sécurité de supprimer un dossier contenant encore quelque chose                                | Sécurité native contre les fausses manipulations                                                                 |
+| **Supprimer définitivement**  | `rm archive.md`           | Détache immédiatement le fichier **sans corbeille de récupération** !                                     | **`-r`** (ou `-R`) supprime récursivement un dossier et son contenu ; **`-i`** demande confirmation              |
+
+::: {.callout-warning}
+#### Espaces dans les noms et irréversibilité de `rm -r`
+
+1. **Évitez les espaces dans vos noms de fichiers** (préférez `mon-rapport.txt` ou `mon_rapport.txt`). Si un fichier existant s'appelle `Mon Rapport.txt`, protégez-le impérativement avec des guillemets `rm "Mon Rapport.txt"` ou une barre oblique inverse `rm Mon\ Rapport.txt` : sinon, `rm Mon Rapport.txt` cherchera à supprimer deux fichiers distincts nommés `Mon` et `Rapport.txt` [@sundeck_bash_quoting_guide] !
+2. **Vérifiez toujours votre cible avec `ls` avant un `rm -r`** : une fois validé, l'effacement est immédiat.
+:::
+
+## 🎯 Sélectionner en Masse : les Jokers du Shell (Globbing)
+
+Comment copier ou lister 200 fichiers `.txt` d'un seul geste ? Grâce aux **métacaractères d'expansion de noms de fichiers** (*wildcards* ou *globbing*) [@polytech_aknine_grea_se_memo; @gnu_bash_shell_expansions].
+
+Point crucial pour la suite du cours : **ce n'est pas la commande `ls` ou `cp` qui comprend l'étoile `*`, c'est le Shell `bash` lui-même** ! Avant même de lancer `cp`, Bash scanne le dossier courant et remplace `*.txt` par la liste alphabétique de tous les fichiers correspondants [@gnu_bash_shell_expansions].
+
+::: {.row gap=4 mb=4}
+:::: {.col span=4}
+::::: {.card}
+#### L'Étoile `*` [0 à N caractères]{.concept-badge .tag-info} {.bi-asterisk}
+
+Remplace **n'importe quelle suite de caractères** (y compris zéro caractère), à l'exception du `.` initial des fichiers cachés :
+
+- `*.txt` → tout nom finissant par `.txt`
+- `doc*` → `doc`, `doc1.pdf`, `documents`
+:::::
+::::
+
+:::: {.col span=4}
+::::: {.card}
+#### Le Point `?` [Exactement 1]{.concept-badge .tag-warning} {.bi-question-lg}
+
+Remplace **un et un seul caractère quelconque** :
+
+- `note_?.txt` cible `note_a.txt` et `note_1.txt`, mais **ignore** `note_12.txt` (deux caractères) comme `note_.txt` (zéro caractère) !
+:::::
+::::
+
+:::: {.col span=4}
+::::: {.card}
+#### Les Crochets `[...]` [Ensemble borné]{.concept-badge .tag-primary} {.bi-braces}
+
+Ciblent **un caractère unique appartenant à l'ensemble** ou à la plage indiquée :
+
+- `log_202[4-6].txt` → `2024`, `2025` ou `2026`
+- `test_[ab].md` → `test_a.md` ou `test_b.md`
+- `note_[!0-9].txt` → exclut les chiffres (`!` norme POSIX)
+:::::
+::::
+:::
+
+## 🧪 Simulateur : Expansion Globbing par Bash & Détection `file`
+
+Testez différents motifs génériques sur un dossier témoin pour visualiser comment `bash` réécrit votre commande avant son exécution et comment `file` démasque une extension trompeuse :
+
+::: {.card-window}
+#### Banc d'Expansion Globbing & Inspecteur Magic Bytes {.bi-magic}
+
+:::: {#globbing-sim}
+::::
+:::
+
+```{ojs}
+//| output: false
+aptitek.createGlobbingLifecycleSimulator("#globbing-sim")
+```
+
+::: {.lx-brique-nav}
+[⬅️ Brique 2.1 : Hiérarchie FHS & Navigation Spatiale](arborescence-fhs-navigation.qmd)
+<span><strong>TP Isolé :</strong> <code>~/labs/brique-2.2/</code></span>
+[Brique 2.3 : Inodes POSIX, Horodatages & Liens ➡️](inodes-horodatages-et-liens.qmd)
+:::

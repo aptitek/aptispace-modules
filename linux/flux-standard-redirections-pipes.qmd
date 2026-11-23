@@ -1,0 +1,109 @@
+---
+title: "Les 3 Flux Standard, Redirections & Pipes"
+icon: "🔀"
+bibliography: bibliography.bib
+categories:
+  - Linux
+  - "Flux & Pipes"
+  - POSIX
+  - "Bash & CLI"
+description: "Brique 3.2 — Maîtriser les descripteurs 0 (stdin), 1 (stdout) et 2 (stderr), les redirections (>, >>, <, 2>, 2>&1, &>), /dev/null, le tube anonyme | et la duplication en T avec tee."
+---
+
+En 1973, Douglas McIlroy formule l'essence de la philosophie UNIX : *« Écrivez des programmes qui font une seule chose et qui la font bien ; écrivez des programmes qui collaborent via des flux de texte universels »* [@mcilroy_unix_pipes_1978]. Cette mécanique repose sur trois canaux numérotés ouverts automatiquement pour chaque commande exécutée [@polytech_aknine_grea_se_memo; @kerrisk_universal_io_model].
+
+## 🔌 Les 3 Descripteurs de Fichiers Standard (`0`, `1`, `2`)
+
+Dès son démarrage, toute commande dispose de trois « prises » numérotées appelées **descripteurs de fichiers** (*File Descriptors*, `fd`) [@polytech_aknine_grea_se_memo; @deepdive_fd_redirection_2_1] :
+
+::: {.row gap=4 mb=4}
+:::: {.col span=4}
+::::: {.card}
+#### `0` — `stdin` [Entrée Standard]{.concept-badge .tag-primary} {.bi-box-arrow-in-right}
+
+Canal de **lecture** par lequel la commande reçoit ses données à traiter.
+
+- **Branchement par défaut :** votre **clavier** [@polytech_aknine_grea_se_memo].
+:::::
+::::
+
+:::: {.col span=4}
+::::: {.card}
+#### `1` — `stdout` [Sortie Standard]{.concept-badge .tag-success} {.bi-box-arrow-right}
+
+Canal d'écriture des **résultats normaux** produits par la commande.
+
+- **Branchement par défaut :** l'**écran** de votre terminal.
+:::::
+::::
+
+:::: {.col span=4}
+::::: {.card}
+#### `2` — `stderr` [Sortie d'Erreur]{.concept-badge .tag-danger} {.bi-exclamation-triangle}
+
+Canal séparé dédié aux **messages d'erreur et diagnostics**.
+
+- **Branchement par défaut :** aussi l'**écran** — mais sur une voie distincte pour ne jamais polluer un fichier de résultats !
+:::::
+::::
+:::
+
+## ↪️ Rediriger les Flux vers ou depuis des Fichiers
+
+Une **redirection** recâble l'un de ces descripteurs pour la durée d'une commande unique, sans que le programme lui-même ait besoin d'en être conscient [@gnu_bash_redirections; @guide_bash_redirection_under_the_hood] :
+
+| Opérateur             | Syntaxe type               | Effet précis sur les descripteurs                                                                                                                                               |
+| :-------------------- | :------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **`>`** *(ou `1>`)*   | `ls -la > liste.txt`       | Redirige `stdout` (`1`) vers `liste.txt` : **crée le fichier ou écrase tout son contenu existant !**                                                                            |
+| **`>>`** *(ou `1>>`)* | `date >> journal.txt`      | Redirige `stdout` (`1`) en **ajout à la fin** (*append*) sans écraser les lignes existantes                                                                                     |
+| **`<`** *(ou `0<`)*   | `wc -l < liste.txt`        | Branche le contenu de `liste.txt` sur l'entrée `stdin` (`0`) de la commande [@polytech_aknine_grea_se_memo]                                                                     |
+| **`2>`** / **`2>>`**  | `ls absent 2> erreurs.log` | Détourne uniquement les erreurs `stderr` (`2`) (en écrasement `2>` ou en ajout `2>>`)                                                                                           |
+| **`2> /dev/null`**    | `ls /root 2> /dev/null`    | Envoie les erreurs dans le périphérique spécial **`/dev/null`** qui absorbe et détruit tout ce qu'on y écrit [@polytech_aknine_grea_se_memo; @amedee_diff_dev_null_vs_dev_zero] |
+| **`> f 2>&1`**        | `cmd > tout.log 2>&1`      | Syntaxe **portable POSIX** fusionnant `stdout` et `stderr` dans `tout.log` [@storti_redirection_idiom_2_1]                                                                      |
+| **`&> f`**            | `cmd &> tout.log`          | Raccourci **spécifique à Bash** strictement équivalent à `> f 2>&1` (`&>>` en mode ajout) [@polytech_aknine_grea_se_memo; @gnu_bash_redirections]                               |
+
+::: {.callout-important}
+#### Pourquoi l'ordre `> resultat.txt 2>&1` fonctionne alors que `2>&1 > resultat.txt` échoue ?
+
+Le shell lit les redirections **strictement de gauche à droite** en copiant la cible vers laquelle pointe un descripteur *à cet instant précis* (appel système `dup2`) [@man_dup_dup2_2; @storti_redirection_idiom_2_1] :
+
+1. Avec **`cmd > resultat.txt 2>&1`** : `fd[1]` est d'abord branché sur `resultat.txt`, puis `2>&1` dit *« fais pointer `fd[2]` au même endroit que `fd[1]` maintenant »* → les deux écrivent dans `resultat.txt` !
+2. Avec **`cmd 2>&1 > resultat.txt`** : `2>&1` copie la cible actuelle de `fd[1]` (qui est encore **l'écran** !), puis seul `fd[1]` part vers `resultat.txt` → les erreurs restent affichées à l'écran !
+:::
+
+## 🔗 Le Tube Anonyme (`|`) et l'Embranchement en « T » (`tee`)
+
+Au lieu de passer par des fichiers temporaires sur le disque, l'opérateur **tube (*pipe*) `|`** branche directement en mémoire vive la **sortie standard `stdout` (`1`)** de la commande de gauche sur l'**entrée standard `stdin` (`0`)** de la commande de droite [@wiki_tube_shell_pipeline; @oracle_pipe_splice_implementation] :
+
+```bash
+# 1. Chaînage simple : lister, trier puis ne garder que les 5 premiers éléments
+ls /etc | sort | head -n 5
+
+# 2. Sauvegarder dans un fichier ET voir/continuer le flux en même temps avec tee (raccord de plomberie en T) :
+ls /etc | tee inventaire_etc.txt | wc -l
+
+```
+
+*(Note : des parenthèses `(cmd1; cmd2) | wc -l` permettent également de regrouper les sorties de plusieurs commandes en un seul flux continu [@polytech_aknine_grea_se_memo]).*
+
+## 🧪 Simulateur : Plomberie des Descripteurs `0`/`1`/`2`, Piège `2>&1`, `/dev/null` & `tee`
+
+Testez visuellement les six câblages fondamentaux ci-dessous pour observer par quel tuyau transitent réellement les sorties normales et les erreurs :
+
+::: {.card-window}
+#### Routeur Visuel des Descripteurs Standard & Pipes {.bi-bezier2}
+
+:::: {#fd-router-sim}
+::::
+:::
+
+```{ojs}
+//| output: false
+aptitek.createFdStreamRouterSimulator("#fd-router-sim")
+```
+
+::: {.lx-brique-nav}
+[⬅️ Brique 3.1 : Lecture Paginée, Comparaison & Édition](lecture-comparaison-edition-console.qmd)
+<span><strong>TP Isolé :</strong> <code>~/labs/brique-3.2/</code></span>
+[Brique 3.3 : Pipelines de Données, `find` & Regex ➡️](pipelines-recherche-et-regex.qmd)
+:::

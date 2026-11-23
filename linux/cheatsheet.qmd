@@ -1,126 +1,80 @@
 ---
-title: "Aide-Mémoire Linux & Bash"
+title: "Aide-Mémoire GNU/Linux & Bash"
 icon: "⚡"
+bibliography: bibliography.bib
 categories:
   - Linux
-  - Aide-Mémoire
-description: "Synthèse complète et guide de référence rapide des raccourcis clavier, commandes fichiers, permissions, redirections et gestion des processus sous GNU/Linux."
+  - "Bash & CLI"
+  - "Commandes UNIX"
+  - "Aide-Mémoire"
+description: "Synthèse structurée de toutes les commandes, raccourcis clavier, codes ANSI, permissions octales, redirections, signaux, expressions cron et outils réseau des 8 chapitres."
 ---
 
-Cet aide-mémoire rassemble l'ensemble des raccourcis clavier, commandes d'administration, opérateurs de redirection et repères FHS indispensables au quotidien dans un environnement GNU/Linux (`bash`).
+Cet aide-mémoire regroupe dans l'ordre exact de progression du cursus l'ensemble des raccourcis et commandes POSIX / GNU/Linux étudiés à travers les [24 briques atomiques](parcours-et-graphe-progression.qmd) [@polytech_aknine_grea_se_memo; @man_chmod_chown_1; @labex_linux_journey].
 
-## 🛠️ Générateur Interactif de Pipeline d'Analyse & Recherche
+## ⌨️ Chapitre 1 — Terminal, Ergonomie Clavier, Aide & ANSI
 
-Configurez les briques ci-dessous pour assembler en temps réel une commande d'inspection ou de filtrage sous Linux :
+| Besoin                       | Raccourci ou Commande                                                            | Rappel essentiel                                                             |
+| :--------------------------- | :------------------------------------------------------------------------------- | :--------------------------------------------------------------------------- |
+| **Copier / Coller terminal** | **`Ctrl+Maj+C`** / **`Ctrl+Maj+V`** *(ou sélection + **Clic Molette**)*          | Ne jamais utiliser `Ctrl+C` pour copier (envoie `SIGINT` !)                  |
+| **Début / Fin de ligne**     | **`Début`** (`Ctrl+A`) / **`Fin`** (`Ctrl+E`)                                    | `Ctrl+W` efface le mot précédent ; `Ctrl+U` coupe avant le curseur           |
+| **Déverrouiller affichage**  | **`Ctrl+Q`** *(après un `Ctrl+S` accidentel)*                                    | **`Ctrl+L`** nettoie l'écran ; **`Ctrl+D`** ferme proprement la session      |
+| **Complétion & Historique**  | **`Tab`** (1× / 2×), **`Ctrl+R`**, `history`, **`!!`**, `!$`                     | `Échap` quitte `Ctrl+R` ; `type cmd` distingue *builtin* vs externe          |
+| **Documentation intégrée**   | `cmd --help`, `whatis cmd`, **`man 1 ls`**, **`man 2 open`**, **`man 3 printf`** | Sec. `1` = Commandes · Sec. `2` = Syscalls · Sec. `3` = Lib C (`q` quitte)   |
+| **Couleurs ANSI**            | `echo -e "\033[1;32mOK\033[0m"`                                                  | `0` reset, `1` gras, `4` souligné, `7` inversé ; texte `30–37`, fond `40–47` |
 
-::: {.card-window}
-#### Constructeur de Pipeline Bash (`find` / `grep` / `tee`) {.bi-gear-fill}
+## 🌳 Chapitre 2 — Arborescence FHS, Fichiers, Jokers & Inodes
 
-:::: {.tabs}
-##### Configuration du Pipeline {.bi-sliders}
+| Action                    | Commande                                                                                                            | Détail clé                                                           |
+| :------------------------ | :------------------------------------------------------------------------------------------------------------------ | :------------------------------------------------------------------- |
+| **Se repérer & naviguer** | `pwd`, `cd /var/log`, `cd ..`, `cd ~`, `cd -`, `ls -lah`, `tree`                                                    | `/` racine, `~` home, `.` ici, `..` parent                           |
+| **Cycle de vie fichiers** | `file f`, `touch f`, `mkdir -p a/b`, `cp -r`, `mv`, `rm -r`, `rmdir`                                                | `mv` déplace **et** renomme ; `rm` supprime **sans corbeille**       |
+| **Globbing du Shell**     | `*.txt`, `note_?.md`, `log_[0-9].txt`, `doc_[!a-z]*`                                                                | Développé par `bash` *avant* de lancer la commande                   |
+| **Inodes & Liens**        | `stat f`, `ls -li` (`mtime`), `ls -lc` (`ctime`), `ls -lu` (`atime`), **`ln src alias`**, **`ln -s src raccourci`** | `ln` partage le même inode (`Nlinks`) ; `ln -s` pointe sur un chemin |
 
-[Source de données]{.select #pipe_source options="cat /var/log/syslog (Journal système),ps -edf (Processus actifs),ls -lah /etc (Fichiers de configuration),dmesg (Messages du noyau)" value="cat /var/log/syslog (Journal système)"}
+## 🔀 Chapitre 3 — Lecture, Édition, Redirections, Pipes & Regex
 
-- [Filtrer les lignes avec grep (grep -i 'error')]{.checkbox .checked #pipe_grep}
-- [Limiter aux 10 dernières lignes (tail -n 10)]{.checkbox .checked #pipe_tail}
-- [Masquer les erreurs d'accès (2> /dev/null)]{.checkbox #pipe_null}
-- [Archiver dans un fichier tout en affichant à l'écran (| tee audit.log)]{.checkbox #pipe_tee}
-::::
+```bash
+# Lecture & comparaison
+cat -n court.txt less grand.log head -n 5 f.csv
+tail -n 20 -f app.log wc -l fichier.txt diff -u v1.conf v2.conf
 
-:::: {#pipe-builder-terminal .terminal}
-#### Commande Assemblée {.bi-terminal}
-::::
-:::
+# Redirections (0 stdin, 1 stdout, 2 stderr) & Tubes
+ls >ecrase.txt date wc -l >>ajoute.txt <entree.txt
+cmd 2>erreurs.log cmd cmd 2>/dev/null >tout.log 2>&1 # (ou &> en Bash)
+cat access.log | tee copie_brute.log | grep -E '" (404|500) ' | cut -d ' ' -f 1 | sort | uniq -c | sort -rn
+find ~/labs -type f -name "*.log" -size +10k 2>/dev/null
 
-```{ojs}
-//| echo: false
-_pipeBuilder = {
-  pipe_source;
-  pipe_grep;
-  pipe_tail;
-  pipe_null;
-  pipe_tee;
-
-  let cmd = pipe_source.split(" (")[0];
-  if (pipe_null) cmd += " 2> /dev/null";
-  if (pipe_grep) cmd += " | grep -i 'error'";
-  if (pipe_tail) cmd += " | tail -n 10";
-  if (pipe_tee) cmd += " | tee audit.log";
-
-  const term = aptitek.createTerminal("#pipe-builder-terminal", { defaultPrompt: false, showCursor: false });
-  term.writeLine("Copiez le pipeline généré :", { type: "info" });
-  term.writeLine(`$ ${cmd}`, { type: "success" });
-
-  invalidation.then(() => term.destroy());
-}
 ```
 
-## ⌨️ Console, Ergonomie Clavier & Manuel
+- **Survie éditeurs :** dans **`nano`**, `Ctrl+O` enregistre et `Ctrl+X` quitte. Dans **`Vim`**, **`Échap`** ramène toujours au Mode Normal (`i` pour insérer, **`:wq`** sauve et quitte, **`:q!`** quitte sans sauver).
 
-| Raccourci / Commande              | Action immédiate                                                                                     |
-| :-------------------------------- | :--------------------------------------------------------------------------------------------------- |
-| **`Tab`** *(1 fois / 2 fois)*     | Auto-complète la commande ou le chemin (1x) ou affiche toutes les possibilités (2x).                 |
-| **`Ctrl + Maj + C` / `V`**        | Copier / Coller dans le terminal (ou sélectionner à la souris + clic molette centrale).              |
-| **`Ctrl + A` / `Ctrl + E`**       | Déplace le curseur tout au **début** (`A` / `Début`) ou tout à la **fin** (`E` / `Fin`) de la ligne. |
-| **`Ctrl + Flèche Gauche/Droite`** | Saute instantanément d'un mot complet à l'autre dans la ligne de commande.                           |
-| **`Ctrl + W`**                    | Supprime le mot entier situé juste avant le curseur.                                                 |
-| **`Ctrl + U` / `Ctrl + K`**       | Efface du curseur vers le début (`U`) ou vers la fin (`K`) de la ligne.                              |
-| **`Ctrl + L`**                    | Nettoie l'écran du terminal (équivalent à `clear` sans perdre la saisie en cours).                   |
-| **`!!`**                          | Exécute à nouveau la toute dernière commande (ex: `sudo !!`).                                        |
-| **`Ctrl + R`**                    | Recherche interactive dans l'historique des commandes (`Échap` pour quitter).                        |
-| **`man [section] commande`**      | Ouvre le manuel (`1` commandes, `2` appels système, `3` bibliothèques). Naviguer avec `/`, `n`, `q`. |
+## 🔐 Chapitres 4 & 5 — Identités, Permissions, `sudo`, Processus & Signaux
 
-## 📁 Système de Fichiers, Navigation & Échappement
+| Thématique             | Commandes de référence                                                                                                        | Règle d'or                                                                   |
+| :--------------------- | :---------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------- |
+| **Session & Identité** | `whoami`, `id`, `w`, `/etc/passwd`, `/etc/group`, `/etc/shadow`                                                               | `UID 0` = `root` ; `x` sur un dossier = droit de le **traverser**            |
+| **Droits & Propriété** | `chmod 644 f`, `chmod 755 d`, `chmod 700 cle`, `chmod u+x s.sh`, `umask`, `sudo chown -R user:grp d`                          | `r=4, w=2, x=1` ; `1777` Sticky (`/tmp`), `2xxx` SGID, `4xxx` SUID           |
+| **Comptes & `sudo`**   | `sudo cmd`, `sudo visudo`, `sudo useradd -m -s /bin/bash u`, `sudo passwd u`, `sudo groupadd g`, **`sudo usermod -a -G g u`** | **Toujours mettre `-a` avec `usermod -G`** pour ne pas écraser les groupes ! |
+| **Processus & Perf.**  | `ps -edf`, `ps aux`, `pstree -p`, `top` / `htop`, `free -h`, `sudo iotop`, `nice -n 10`, `renice`, `lsof`                     | Dans `free -h`, lire **`available`** (jamais `free`) ; Zombie = `Z`          |
+| **Signaux & Jobs**     | `Ctrl+C` (`SIGINT`), `Ctrl+Z` (`SIGTSTP`), `jobs`, `bg`, `fg`, `kill PID` (`SIGTERM 15`), `kill -9 PID` (`SIGKILL`)           | Toujours tenter `kill` (`15`) avant le brutal `kill -9` !                    |
 
-| Commande / Symbole                  | Description                                                                               | Exemple / Options clés                         |
-| :---------------------------------- | :---------------------------------------------------------------------------------------- | :--------------------------------------------- |
-| **`.` / `..` / `~` / `/`**          | Dossier courant (`.`), parent (`..`), personnel (`~`) et racine unique (`/`).             | `cd ..` / `cd ~/workspace` / `cd -` (*retour*) |
-| **`pwd`**                           | Affiche le chemin absolu du répertoire de travail courant.                                | `pwd`                                          |
-| **`ls [-lahi]`**                    | Liste les fichiers (`-l` détail, `-a` cachés `.`, `-h` tailles, `-i` inodes).             | `ls -lah /var/log`                             |
-| **`stat fichier`**                  | Affiche la carte d'identité complète de l'inode (`UID`, `Links`, `mtime`...).             | `stat settings.ini`                            |
-| **`ln [-s] source cible`**          | Crée un lien physique (alias d'inode) ou un lien symbolique (`-s` raccourci).             | `ln -sfn releases/v2.0 current`                |
-| **`mkdir [-p] dossier`**            | Crée un dossier (`-p` crée toute l'arborescence parente sans erreur).                     | `mkdir -p app/{config,logs}`                   |
-| **`rmdir dossier`**                 | Supprime un dossier **vide**.                                                             | `rmdir ancien_dossier`                         |
-| **`touch fichier`**                 | Crée un fichier vide ou met à jour sa date de modification (`mtime`).                     | `touch index.html`                             |
-| **`cp` / `mv` / `rm [-R]`**         | Copie (`cp`), déplace/renomme (`mv`) ou supprime (`rm`, `-R` récursif).                   | `rm -R dossier_temp`                           |
-| **`\ ` / `"..."` / `'...'` / `--`** | Échappe un caractère (`\`), protège souple (`"..."`), fige (`'...'`), fin options (`--`). | `cat -- -fichier_piege.txt`                    |
+## 📜 Chapitres 6, 7 & 8 — Scripting Bash, Stockage, Paquets, `systemd` & Réseau
 
-## 🔎 Lecture, Édition & Analyse de Texte
+```bash
+# Chapitre 6 — Modèle de script Bash robuste
+#!/usr/bin/env bash
+cible="$1"
+if [ -f "$cible" ]; then
+  echo "PID $$ traite $# arg(s) : $cible"
+fi
+for arg in "$@"; do echo "Paramètre : $arg"; done
 
-| Commande                           | Description                                                                          | Exemple                         |
-| :--------------------------------- | :----------------------------------------------------------------------------------- | :------------------------------ |
-| **`cat` / `bat fichier`**          | Affiche le contenu brut (`cat`) ou avec coloration et numéros (`bat`).               | `bat /etc/passwd`               |
-| **`more` / `less fichier`**        | Affiche un fichier page par page en mode interactif (`q` pour quitter).              | `less /var/log/syslog`          |
-| **`head` / `tail [-n 5] fichier`** | Affiche les 5 premières (`head`) ou 5 dernières (`tail`) lignes d'un fichier.        | `tail -n 20 app.log`            |
-| **`micro fichier`**                | Éditeur texte moderne (`Ctrl+S` sauvegarder, `Ctrl+Q` quitter, `Ctrl+F`).            | `micro config/app.yaml`         |
-| **`file fichier`**                 | Identifie le vrai type d'un fichier via ses *Magic Bytes* (sans extension).          | `file /bin/ls`                  |
-| **`wc fichier`**                   | Donne le nombre de lignes (`-l`), de mots (`-w`) et d'octets (`-c`).                 | `wc -l access.log`              |
-| **`diff fichier1 fichier2`**       | Affiche les différences ligne par ligne entre deux fichiers.                         | `diff v1.conf v2.conf`          |
-| **`cut fichier -d ':' -f 1,3`**    | Extrait uniquement les colonnes spécifiées (`-f`) selon le délimiteur (`-d`).        | `cut /etc/passwd -d ':' -f 1,3` |
-| **`grep regexp fichier`**          | Affiche les lignes validant l'expression régulière.                                  | `grep "ERROR" serveur.log`      |
-| **`find dossier [critères]`**      | Recherche de fichiers par nom (`-name`), propriétaire (`-user`) ou taille (`-size`). | `find /etc -name "*.conf"`      |
+```
 
-## 🔀 Redirections, Tubes & Processus
-
-| Syntaxe / Commande                     | Description                                                                       | Détail technique                    |                                                                     |        |      |               |
-| :------------------------------------- | :-------------------------------------------------------------------------------- | :---------------------------------- | :------------------------------------------------------------------ | :----- | :--- | :------------ |
-| **`commande > fichier`** *(ou `>>`)*   | Redirige `stdout` (`1`) vers un fichier (`>` écrase, `>>` ajoute à la fin).       | `echo "OK" > status.txt`            |                                                                     |        |      |               |
-| **`commande < fichier`**               | Injecte le fichier sur l'entrée standard `stdin` (`0`) de la commande.            | `wc -l < liste.txt`                 |                                                                     |        |      |               |
-| **`commande 2> /dev/null`**            | Redirige la sortie d'erreur `stderr` (`2`) vers le trou noir `/dev/null`.         | `find / -name "test" 2> /dev/null`  |                                                                     |        |      |               |
-| **`commande 2>&1`** ou **`&>`**        | Redirige simultanément `stdout` (`1`) et `stderr` (`2`) au même endroit.          | ` ./script.sh &> execution.log`     |                                                                     |        |      |               |
-| **`cmd1                                | cmd2`** & **`tee fichier`**                                                       | Tube (`                             | `) reliant `stdout` à `stdin` ; `tee` sauvegarde tout en affichant. | `dmesg | tail | tee boot.log` |
-| **`$(commande)`** & **`(cmd1; cmd2)`** | Substitution par le résultat (`$(...)`) et regroupement de commandes (`(...)`).   | `echo "Hôte : $(hostname)"`         |                                                                     |        |      |               |
-| **`ps [-edf]` / `pstree` / `top`**     | Liste les processus (`ps -edf`), affiche l'arbre (`pstree`) ou surveille (`top`). | `ps -edf`                           |                                                                     |        |      |               |
-| **`kill pid [-signal]` / `killall`**   | Envoie un signal à un `PID` ou un nom (`SIGTERM` par défaut, `-9` `SIGKILL`).     | `kill -9 1842` / `killall nginx`    |                                                                     |        |      |               |
-| **`Ctrl+C` / `Ctrl+Z` / `fg` / `bg`**  | Interrompt (`SIGINT`), met en pause (`SIGSTOP`), reprend en 1er/arrière-plan.     | `Ctrl+D` ferme la session (`quit`). |                                                                     |        |      |               |
-
-## 🔐 Permissions, Utilisateurs & Arborescence Système
-
-| Commande / Répertoire                 | Rôle & Administration                                                                                | Avertissement / Exemple                      |                                          |
-| :------------------------------------ | :--------------------------------------------------------------------------------------------------- | :------------------------------------------- | :--------------------------------------- |
-| **`chmod` & `chown`**                 | Modifie les droits (`r=4`, `w=2`, `x=1` pour `u`/`g`/`o`) et le propriétaire.                        | `chmod 755 script.sh` / `chown user:grp f`   |                                          |
-| **`whoami` / `w` / `su` / `sudo`**    | Utilisateur actif (`whoami`), sessions (`w`), changer d'user (`su`), root (`sudo`).                  | ⚠️ `sudo` peut rendre le système inopérant ! |                                          |
-| **`passwd` / `useradd` / `groupadd`** | Gère les mots de passe, crée des utilisateurs et des groupes.                                        | `usermod -a -G groupe utilisateur`           |                                          |
-| **`dmesg` / `lspci` / `lsusb`**       | Journaux matériels du noyau (`dmesg                                                                  | tail`) et périphériques PCI / USB.           | `uname -a` pour l'architecture du noyau. |
-| **`/boot`, `/etc`, `/home`, `/root`** | Démarrage (`/boot` — **ne jamais éditer !**), configs (`/etc`), maisons (`/home`, `/root`).          | `/bin`, `/usr`, `/opt` pour les programmes.  |                                          |
-| **`/var`, `/tmp`, `/dev`, `/proc`**   | Données variables & logs (`/var`), temporaire (`/tmp`), périphériques (`/dev`), noyau RAM (`/proc`). | `/dev/null` (trou noir) & `/dev/random`.     |                                          |
+| Domaine Admin          | Commandes essentielles (agnostiques / multi-distributions)                                                                                                                                                                                |
+| :--------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Disques & Montage**  | `lspci`, `lsusb`, `lsblk -f`, `sudo dmesg -T`, `sudo mkfs.ext4`, `sudo mount`, `sudo umount`, `/etc/fstab` (`sudo mount -a`), **`df -h`**, **`df -i`**, **`du -sh *`**                                                                    |
+| **Archives & Paquets** | `tar -cvzf a.tar.gz dir/`, `tar -tvf a.tar.gz`, `tar -xvzf a.tar.gz` · `sudo apt update && sudo apt install pkg` *(Debian/Ubuntu/elementary)* · `sudo dnf install pkg` *(Fedora/RHEL)* · `sudo pacman -S pkg` *(Arch)* · `flatpak update` |
+| **Services & `cron`**  | `systemctl status s`, `sudo systemctl enable --now s`, `sudo systemctl restart s`, `crontab -e`, `crontab -l`, `/etc/crontab` (`m h dom mon dow cmd`)                                                                                     |
+| **Réseau, Logs & SSH** | **`ip a`**, **`ip r`**, **`sudo ss -tulpn`**, `ping -c 4`, `traceroute`, `ssh user@ip -p 2222`, `scp -P 2222`, `rsync -avz`, **`sudo journalctl -u s -f`**, `sudo grep ssh /var/log/auth.log`                                             |

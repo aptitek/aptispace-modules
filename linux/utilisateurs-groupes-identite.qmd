@@ -1,0 +1,97 @@
+---
+title: "Utilisateurs, Groupes & Fichiers d'Identité"
+icon: "👥"
+bibliography: bibliography.bib
+categories:
+  - Linux
+  - "Permissions UNIX"
+  - Sécurité
+  - Administration
+description: "Brique 4.1 — Distinguer comptes humains, comptes de services et root (UID 0), inspecter sa session (whoami, id, w) et décrypter /etc/passwd, /etc/group et /etc/shadow."
+---
+
+Contrairement aux premiers ordinateurs personnels mono-utilisateur, UNIX a été conçu dès 1969 pour permettre à des dizaines d'utilisateurs de travailler simultanément sur la même machine sans jamais pouvoir lire les secrets du voisin ni faire planter le système [@ritchie_thompson_unix_1974; @librecours_utilisateurs_et_droits_linux].
+
+## 🏛️ Les Trois Catégories de Comptes et la Toute-Puissance d'`UID 0`
+
+Pour le noyau Linux, votre nom d'utilisateur (`student`, `alice`, `root`) n'est qu'une étiquette conviviale : en interne, les inodes (vus en [Brique 2.3](inodes-horodatages-et-liens.qmd)) et les contrôles d'accès ne manipulent que des entiers appelés **`UID`** (*User ID*) et **`GID`** (*Group ID*) [@guide_linux_basics_users_groups_perms; @kerrisk_tlpi_2010] :
+
+::: {.row gap=4 mb=4}
+:::: {.col span=4}
+::::: {.card}
+#### Super-Utilisateur (`root`) [UID = 0]{.concept-badge .tag-danger} {.bi-lightning-charge}
+
+Identifié exclusivement par **`UID 0`**, il court-circuite toutes les restrictions classiques de lecture et d'écriture du noyau [@labex_linux_journey].
+
+- Peut lire, modifier ou effacer n'importe quel fichier et piloter le matériel.
+- Une faute de frappe sous `root` est sans appel [@polytech_aknine_grea_se_memo].
+:::::
+::::
+
+:::: {.col span=4}
+::::: {.card}
+#### Comptes de Services [UID 1 – 999]{.concept-badge .tag-info} {.bi-hdd-rack}
+
+Créés automatiquement pour isoler chaque programme d'arrière-plan (`sshd`, `nginx` ou `www-data`, `postgres`) [@labex_linux_journey].
+
+- **Aucun humain ne s'y connecte :** leur shell est verrouillé sur `/usr/sbin/nologin` ou `/bin/false`.
+- Si un serveur web est piraté, l'attaquant reste enfermé dans les droits limités de ce seul service !
+:::::
+::::
+
+:::: {.col span=4}
+::::: {.card}
+#### Comptes Humains [UID ≥ 1000]{.concept-badge .tag-success} {.bi-person-check}
+
+Attribués aux utilisateurs physiques sur la quasi-totalité des distributions actuelles (`UID 1000` pour le premier compte créé) [@librecours_utilisateurs_et_droits_linux].
+
+- Disposent d'un répertoire personnel `/home/<login>` et d'un shell interactif (`/bin/bash`).
+- Possèdent **1 groupe primaire** (`GID`) et **0 à N groupes secondaires** (équipe, administration…).
+:::::
+::::
+:::
+
+## 🪪 Inspecter sa Session Active (`whoami`, `id`, `groups`, `w`)
+
+```bash
+whoami # Affiche uniquement le nom de l'utilisateur effectif courant
+id     # Affiche UID, GID primaire et tous les groupes secondaires (numéros + noms)
+w      # Liste qui est connecté à la machine, depuis quel terminal (pts/0) et fait quoi
+
+```
+
+## 🗂️ Décrypter `/etc/passwd`, `/etc/group` et `/etc/shadow`
+
+Grâce à `cat`, `grep` et `cut` maîtrisés au Chapitre 3, vous pouvez désormais inspecter directement les bases d'identité textuelles du système, dont les colonnes sont séparées par **`:`** [@stackexchange_diff_etc_shadow_passwd; @sorbonne_environnement_unix] :
+
+1. **`/etc/passwd` (lisible par tous)** — **7 colonnes** par compte :
+   ```text
+   student:x:1000:1000:Etudiant Linux:/home/student:/bin/bash
+   ```
+   `1. Login` : `2. 'x' (mot de passe déporté)` : `3. UID` : `4. GID primaire` : `5. Commentaire (GECOS)` : `6. Dossier Home` : `7. Shell par défaut`.
+
+   - *Application directe du Chapitre 3 :* `cut -d ':' -f 1,7 /etc/passwd | head -n 5` extrait proprement chaque couple `utilisateur:shell` !
+1. **`/etc/group` (lisible par tous)** — **4 colonnes** : `nom_groupe:x:GID:membre1,membre2`.
+2. **`/etc/shadow` (verrouillé, lisible uniquement par `root`)** : autrefois, le condensat du mot de passe figurait dans `/etc/passwd`, exposant tous les comptes aux attaques par dictionnaire ! Il est aujourd'hui confiné dans `/etc/shadow` sous forme d'**empreinte cryptographique salée à sens unique** (`$y$...` *yescrypt* ou `$6$...` *SHA-512*) accompagnée des règles d'expiration [@stackexchange_diff_etc_shadow_passwd].
+
+## 🧪 Simulateur : Inspecteur Croisé `/etc/passwd`, `/etc/group` & `/etc/shadow`
+
+Comparez la structure interne d'un compte humain, de `root` et d'un compte de service confiné, puis basculez l'identité du lecteur pour tester la protection de `/etc/shadow` :
+
+::: {.card-window}
+#### Décodeur Anatomique des Fichiers d'Identité UNIX {.bi-person-badge}
+
+:::: {#identity-sim}
+::::
+:::
+
+```{ojs}
+//| output: false
+aptitek.createIdentityInspectorSimulator("#identity-sim")
+```
+
+::: {.lx-brique-nav}
+[⬅️ Brique 3.3 : Pipelines de Données, `find` & Regex](pipelines-recherche-et-regex.qmd)
+<span><strong>TP Isolé :</strong> <code>~/labs/brique-4.1/</code></span>
+[Brique 4.2 : Permissions POSIX, `umask` & Bits Spéciaux ➡️](permissions-posix-et-bits-speciaux.qmd)
+:::

@@ -1,0 +1,67 @@
+---
+title: "Anatomie, Filiation & États d'un Processus"
+icon: "⚙️"
+bibliography: bibliography.bib
+categories:
+  - Linux
+  - Processus
+  - "Noyau Linux"
+  - POSIX
+description: "Brique 5.1 — Comprendre la naissance d'un processus (fork puis exec), ses attributs (PID, PPID, UID, états R/S/D/T/Z), l'arbre depuis PID 1, le miroir /proc et l'inspection avec ps et pstree."
+---
+
+Tant qu'un exécutable comme `/usr/bin/grep` repose sur le SSD, ce n'est qu'une suite d'octets inerte. Dès que vous le lancez, le noyau Linux lui alloue un espace mémoire virtuel isolé, des descripteurs (`0`, `1`, `2`) et une identité (`UID`) : il prend vie sous la forme d'un **processus** [@polytech_aknine_grea_se_memo; @arpaci_dusseau_process_api].
+
+## 🧬 Du Programme au Processus : le Duo `fork()` + `exec()`
+
+Sous UNIX, les processus forment une **famille généalogique stricte** descendant tous d'un ancêtre unique lancé au démarrage du noyau : **`PID 1`** (`systemd` ou `init`). Pour exécuter une commande externe saisie dans `bash`, le noyau enchaîne deux appels système complémentaires [@arpaci_dusseau_process_api; @waterloo_processes_and_kernel] :
+
+1. **`fork()` (Clonage) :** le processus père (`bash`) se duplique en un **processus enfant** recevant un nouveau numéro unique **`PID`** (*Process ID*), tandis que son champ **`PPID`** (*Parent PID*) mémorise le numéro de son père.
+2. **`execve()` (Métamorphose) :** l'enfant conserve son `PID`, son `UID` et ses descripteurs redirigés, mais remplace son code mémoire par le programme demandé (`/usr/bin/ls`, `/usr/bin/grep`…).
+3. **`wait()` (Récolte) :** le père attend la fin de son enfant et récupère son statut de sortie.
+
+## 🚦 Le Cycle d'États d'un Processus (`R`, `S`, `D`, `T`, `Z`)
+
+À tout instant, la colonne `STAT` (ou `S`) de `ps` indique dans quel état précis se trouve chaque processus [@article_linux_process_states_rsdtz; @kerrisk_tlpi_2010] :
+
+|   Code  | Nom de l'état           | Signification concrète                                                                                                                                                                       |
+| :-----: | :---------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **`R`** | *Running / Runnable*    | En cours d'exécution sur un cœur CPU ou prêt dans la file d'attente immédiate                                                                                                                |
+| **`S`** | *Interruptible Sleep*   | Endormi dans l'attente d'un événement (frappe clavier, paquet réseau) — consomme **0 % de CPU** (98 % des processus au repos !)                                                              |
+| **`D`** | *Uninterruptible Sleep* | Attente matérielle critique en Ring 0 (souvent lecture/écriture disque ou NFS) : ne réagit à aucun signal tant que l'opération n'aboutit pas                                                 |
+| **`T`** | *Stopped*               | Mis en pause manuellement (ex. `Ctrl+Z` ou débogueur)                                                                                                                                        |
+| **`Z`** | *Zombie (`<defunct>`)*  | **Déjà terminé**, mémoire libérée, mais son entrée reste dans la table des processus car **son père n'a pas encore lu son code de fin via `wait()`** [@article_linux_process_states_rsdtz] ! |
+
+## 🔭 Inspecter `/proc`, `ps` et l'Arbre `pstree`
+
+Comment les outils d'inspection connaissent-ils la liste des processus ? En lisant simplement **`/proc`**, le pseudo-système de fichiers virtuel en RAM (aperçu en [Brique 2.1](arborescence-fhs-navigation.qmd)) où chaque processus actif possède son dossier `/proc/<PID>/` (`cmdline`, `status`, `fd/`, `environ`) [@linuxfocus_proc_filesystem_comprendre; @man_proc_5] !
+
+```bash
+ps -edf           # Syntaxe standard POSIX / System V : tous les processus + PPID !
+ps aux            # Syntaxe historique BSD : ajoute %CPU, %MEM et STAT détaillé
+ps aux | grep ssh # Filtrage par tube (astuce : grep '[s]sh' évite de voir la commande grep elle-même !)
+pstree -p         # Dessine visuellement l'arbre généalogique complet avec les PID
+
+```
+
+## 🧪 Simulateur : Filiation `fork()` → `exec()`, Processus Zombie (`Z`) & Miroir `/proc`
+
+Déclenchez chaque étape du cycle de vie pour visualiser l'évolution du couple `PID` / `PPID`, l'apparition d'un Zombie `Z`, la ré-adoption d'un orphelin par `PID 1` et le contenu correspondant dans `/proc/<PID>/` :
+
+::: {.card-window}
+#### Cycle de Vie des Processus, États Noyau & /proc {.bi-diagram-3}
+
+:::: {#process-life-sim}
+::::
+:::
+
+```{ojs}
+//| output: false
+aptitek.createProcessLifecycleSimulator("#process-life-sim")
+```
+
+::: {.lx-brique-nav}
+[⬅️ Brique 4.3 : Administration des Comptes & Délégation `sudo`](administration-comptes-et-sudo.qmd)
+<span><strong>TP Isolé :</strong> <code>~/labs/brique-5.1/</code></span>
+[Brique 5.2 : Signaux POSIX & Contrôle de Tâches ➡️](signaux-posix-controle-taches.qmd)
+:::
