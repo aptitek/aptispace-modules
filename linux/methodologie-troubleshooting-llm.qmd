@@ -1,0 +1,131 @@
+---
+title: "Méthodologie Scientifique de Troubleshooting & LLM"
+icon: "bi-bug"
+icon-tone: "red"
+order: 36.7
+step: "Linux Avancé 7"
+ring: 5
+prereqs:
+  - linux/surveillance-temps-reel-ressources
+  - linux/logs-rotation-sante-systeme
+  - linux/grammaire-commandes-et-manuel
+adjacent:
+  - id: llm/sécurité
+    why: "Biais cognitifs, sycophancie RLHF et hallucinations des LLM en contexte technique"
+bibliography: bibliography.bib
+categories:
+  - Linux
+  - "Linux Avancé"
+  - Diagnostic
+  - Méthodologie
+  - LLM
+description: "Module Avancé 7 — Structurer un diagnostic de panne (Triage SRE, checklist Netflix 60s, méthode USE, strace/ftrace, 9 règles d'Agans, Delta Debugging) et encadrer rigoureusement l'usage des LLM avec man(7)."
+---
+
+Face à une panne complexe en production, le réflexe qui consiste à modifier plusieurs paramètres au hasard (*shotgun debugging*) détruit les preuves et aggrave presque toujours l'incident [@jones2016sre; @agans2002debugging]. Ce module rassemble les **quatre cadres scientifiques** du dépannage système — en prolongeant vos acquis de [Brique 5.3](surveillance-temps-reel-ressources.qmd) et [Brique 8.1](reseau-diagnostic-et-ssh.qmd) — et fixe un protocole strict pour travailler avec les LLM sans tomber dans leurs pièges.
+
+## 🚑 Triage d'Urgence avant Cause Racine (Google SRE)
+
+Comme en aviation (*« fly the airplane first »*), la priorité absolue lors d'une panne majeure n'est pas de comprendre pourquoi le système tombe, mais de **stopper l'hémorragie** (*Triage* : basculer le trafic, délester un sous-système ou geler l'état en cas de corruption de données) **tout en préservant les journaux et métriques** pour l'autopsie ultérieure [@jones2016sre].
+
+Une fois le service stabilisé, la recherche de cause racine suit une boucle itérative rigoureuse :
+
+1. **Examen :** observer les faits bruts sans interpréter.
+2. **Diagnostic (*What, Where, Why*) :** formuler une hypothèse falsifiable.
+3. **Test / Traitement :** confronter l'hypothèse à la télémétrie en cherchant des preuves **infirmantes** autant que confirmantes, et **consigner par écrit chaque résultat négatif** [@jones2016sre].
+
+## 🔬 Instrumenter au Lieu de Deviner : Netflix 60s, Méthode USE & Traçage
+
+La règle n° 3 de David J. Agans — *« Quit thinking and look »* — impose de mesurer l'état réel à la frontière matériel/noyau avant d'échafauder des théories [@agans2002debugging].
+
+::: {.row gap=4 mb=4}
+:::: {.col span=6}
+::::: {.card}
+#### Checklist Netflix : Les 60 Premières Secondes [Triage Rapide]{.concept-badge .tag-primary} {.bi-stopwatch}
+
+Dès la connexion SSH sur un hôte dégradé, ces **10 commandes** couvrent CPU, mémoire, disque et réseau en une minute [@gregg2015netflix60s; @gregg_use] :
+
+```bash
+uptime
+dmesg -T | tail
+vmstat 1
+mpstat -P ALL 1
+pidstat 1
+iostat -xz 1
+free -m
+sar -n DEV 1
+sar -n TCP,ETCP 1
+top
+
+```
+:::::
+::::
+
+:::: {.col span=6}
+::::: {.card}
+#### Méthode USE & Sondes Noyau [Profondeur]{.concept-badge .tag-success} {.bi-activity}
+
+La **méthode USE** de Brendan Gregg — vérifier pour chaque ressource son **U**tilisation, sa **S**aturation (files d'attente) et ses **E**rreurs — résout environ **80 % des incidents serveurs avec 5 % de l'effort** [@gregg_use].
+
+Pour descendre au niveau processus et noyau sans recompiler :
+
+- **`strace(1)` :** intercepte chaque appel système, ses arguments symboliques, ses erreurs (`-1 ENOENT`) et les signaux reçus [@man1_strace].
+- **`ss -tulpneom` & `lsof(8)` :** inspectent les files mémoire/retransmissions TCP et les descripteurs ouverts [@man8_ss; @man8_lsof].
+- **`ftrace`** (`/sys/kernel/tracing` via `tracefs`) : trace directement les fonctions internes, les *tracepoints* statiques et les latences d'interruptions du noyau [@kernel_ftrace].
+:::::
+::::
+:::
+
+## 🧪 Discipline Expérimentale : Les 9 Règles d'Agans & Delta Debugging
+
+Pour isoler une cause racine sans tourner en rond, appliquez systématiquement les **9 règles de David J. Agans** [@agans2002debugging] :
+
+|  #  | Règle d'Agans                          | Réflexe concret en administration Linux                                     |
+| :-: | :------------------------------------- | :-------------------------------------------------------------------------- |
+|  1  | *Understand the system*                | Connaître le flux normal avant de diagnostiquer l'anomalie                  |
+|  2  | *Make it fail*                         | Reproduire la panne de façon déterministe avant de corriger                 |
+|  3  | *Quit thinking and look*               | Mesurer (`strace`, `journalctl`, `iostat`) au lieu de supposer              |
+|  4  | *Divide and conquer*                   | Isoler le maillon fautif par dichotomie (client / réseau / démon / disque)  |
+|  5  | *Change one thing at a time*           | **Une seule variable modifiée par essai**, jamais un tir en rafale          |
+|  6  | *Keep an audit trail*                  | Journaliser chaque commande testée et son résultat (y compris négatif)      |
+|  7  | *Check the plug*                       | Vérifier les prérequis évidents (disque plein, DNS, câble, service actif)   |
+|  8  | *Get a fresh view*                     | Exposer les faits bruts à un pair pour briser l'effet tunnel                |
+|  9  | *If you didn't fix it, it ain't fixed* | Prouver la causalité par contre-épreuve (reproduire / corriger / re-tester) |
+
+::: {.callout-note collapse="true"}
+#### Réduction automatique d'entrée : Delta Debugging (`ddmin`)
+
+Lorsqu'une panne dépend d'une entrée volumineuse (fichier de configuration géant, *payload* réseau, jeu de données), l'algorithme de **Delta Debugging (`ddmin`)** d'Andreas Zeller réduit automatiquement l'entrée au **cas minimal reproductible** (`mystery_fail`) et isole la différence critique exacte avec le cas passant maximal (`mystery_pass`) [@zeller_debuggingbook].
+:::
+
+## 🤖 Usage Critique des LLM & Retour aux Pages `man(7)`
+
+Les assistants IA accélèrent l'exploration, mais les études empiriques documentent **deux défaillances structurelles** majeures en résolution d'incidents :
+
+- **Sycophancie induite par le RLHF :** Sharma et al. montrent sur cinq modèles de pointe que l'optimisation sur les préférences humaines pousse le LLM à **valider les croyances erronées formulées dans votre prompt** au détriment de la vérité factuelle — amplifiant dangereusement votre biais de confirmation [@sharma2023sycophancy].
+- **Hallucinations par omission et fabrication :** l'étude d'Abdellatif et Ginde sur des synthèses de rapports de bugs mesure que **47,9 % omettent des informations techniques critiques** et **12,3 % fabriquent des éléments inexistants** (options CLI inventées, étapes de reproduction altérées) [@abdellatif2026hallucinations].
+
+::: {.callout-important}
+#### Protocole d'hygiène IA en 3 règles d'or
+
+1. **« Report symptoms, not theories » :** fournissez au LLM les traces brutes (`strace`, `journalctl`, codes d'erreur) **sans jamais suggérer votre propre hypothèse** dans le prompt afin de neutraliser la sycophancie [@sharma2023sycophancy; @agans2002debugging].
+2. **Générateur d'hypothèses, jamais oracle :** utilisez le LLM pour élargir vos pistes et proposer des commandes d'observation **en lecture seule**, jamais pour exécuter à l'aveugle une commande corrective en production.
+3. **Vérification systématique dans les pages `man` locales :** seules les pages installées sur la machine font foi pour la version exacte du binaire. Maîtrisez la taxonomie `man-pages(7)` (en complément de [Brique 1.3](grammaire-commandes-et-manuel.qmd)) : section **`1`** commandes utilisateur, **`2`** appels système, **`3`** fonctions `libc`, **`5`** formats de configuration, **`7`** conventions/protocoles, **`8`** administration système — en vérifiant systématiquement `SYNOPSIS`, `OPTIONS`, `EXIT STATUS`, `ERRORS` et `VERSIONS` [@man7_manpages].
+:::
+
+::: {.callout-tip collapse="true"}
+#### Déroulé pédagogique de séance (1h à 2h)
+
+| Temps         | Séquence                                                                                 | Démonstration / Pratique                                                                                        |
+| :------------ | :--------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------- |
+| **00–15 min** | Triage SRE vs Root-Cause Analysis et les 9 règles de David J. Agans                      | Analyse d'un post-mortem où le *shotgun debugging* a aggravé une panne                                          |
+| **15–35 min** | Checklist Netflix 60s, méthode USE et instrumentation (`strace`, `lsof`, `ss`, `ftrace`) | Diagnostic en direct d'un binaire boîte noire bloqué sans accès à son code source                               |
+| **35–45 min** | Réduction d'entrée (*Delta Debugging*) et tenue de l'*Audit Trail*                       | Minimisation d'un fichier de configuration cassé et journalisation d'hypothèses réfutées                        |
+| **45–60 min** | Pièges épistémiques des LLM (sycophancie RLHF, hallucinations) & vérification `man(7)`   | Piégeage en direct d'un LLM avec une fausse hypothèse dans le prompt vs prompt neutre + audit `man 5` / `man 8` |
+:::
+
+::: {.lx-brique-nav}
+[⬅️ Module Avancé 6 : Logs Avancés & Rotation](logs-rotation-sante-systeme.qmd)
+<span><strong>Module Avancé 7</strong> · Troubleshooting & LLM</span>
+[Aide-Mémoire GNU/Linux & Bash ➡️](cheatsheet.qmd)
+:::

@@ -1,0 +1,139 @@
+---
+title: "Scripting Bash Robuste & Industrialisation"
+icon: "bi-terminal-plus"
+icon-tone: "violet"
+order: 36.1
+step: "Linux Avancé 1"
+ring: 5
+prereqs:
+  - linux/codes-retour-tests-et-boucles
+  - linux/signaux-posix-controle-taches
+adjacent:
+  - id: infra/ci-cd
+    why: "Industrialisation des scripts d'automatisation dans les pipelines CI/CD"
+bibliography: bibliography.bib
+categories:
+  - Linux
+  - "Linux Avancé"
+  - "Scripting Bash"
+  - Automatisation
+  - POSIX
+description: "Module Avancé 1 — Maîtriser les sous-shells de pipeline (< <(...)), les tableaux indexés/associatifs, les pièges réels de set -euo pipefail, le nettoyage atomique mktemp + trap et l'audit ShellCheck."
+---
+
+Vous savez déjà écrire des scripts structurés avec des variables quotées ([Brique 6.1](environnement-variables-et-quotage.qmd)), des paramètres positionnels ([Brique 6.2](scripts-executables-et-parametres.qmd)) et des boucles ([Brique 6.3](codes-retour-tests-et-boucles.qmd)). Passer en **production** demande toutefois de déjouer les comportements subtils du moteur d'évaluation Bash qui font échouer silencieusement un script pourtant « qui marchait sur mon poste » [@cooper2014abs; @opengroup_posix_sh].
+
+## 🐚 Sous-shells de Pipeline et Substitution de Processus
+
+Lorsqu'une commande est chaînée via un tube (`grep foo bar | while read -r ligne`), chaque segment du pipeline s'exécute dans un **sous-shell** distinct (la variable `$BASH_SUBSHELL` est incrémentée) [@cooper2014abs; @wooledge_pitfalls]. Conséquence immédiate : toute modification d'une variable à l'intérieur de la boucle disparaît dès la sortie du pipeline !
+
+::: {.row gap=4 mb=4}
+:::: {.col span=6}
+::::: {.card}
+#### Piège du Pipeline [État Perdu]{.concept-badge .tag-danger} {.bi-exclamation-triangle}
+
+```bash
+compteur=0
+grep "ERROR" app.log | while IFS= read -r ligne; do
+  compteur=$((compteur + 1))
+done
+echo "$compteur" # Affiche toujours 0 !
+
+```
+
+La boucle `while` tourne dans un sous-shell enfant : sa copie de `compteur` meurt avec lui [@wooledge_pitfalls].
+:::::
+::::
+
+:::: {.col span=6}
+::::: {.card}
+#### Substitution de Processus [État Conservé]{.concept-badge .tag-success} {.bi-check-circle}
+
+```bash
+compteur=0
+while IFS= read -r ligne; do
+  compteur=$((compteur + 1))
+done < <(grep "ERROR" app.log)
+echo "$compteur" # Conserve la vraie valeur !
+
+```
+
+La redirection **`< <(cmd)`** branche la sortie de `cmd` sur un descripteur de fichier virtuel et garde la boucle dans le **shell parent** [@cooper2014abs; @wooledge_pitfalls].
+:::::
+::::
+:::
+
+## 📦 Tableaux Indexés (`-a`) & Associatifs (`-A`) sans Faille
+
+Peupler un tableau par substitution brute (`hosts=( $(cmd) )`) expose directement le flux au découpage lexical (*word splitting* selon `IFS`) puis au *globbing* (`*`, `?`, `[...]`) [@wooledge_pitfalls]. Les guides d'ingénierie imposent de stocker les listes d'arguments dans des **tableaux indexés** (`declare -a`) expansés sous guillemets doubles (`"${array[@]}"`) et de systématiser `"${var}"` [@google_shellguide; @cooper2014abs] :
+
+```bash
+declare -a opts=("-avz" "--exclude=*.tmp" "--delete")
+rsync "${opts[@]}" "${source_dir}/" "${dest_dir}/"
+
+# Lecture sûre ligne par ligne dans un tableau indexé (Bash 4+) :
+mapfile -t hosts < <(awk '{print $1}' /etc/hosts)
+
+```
+
+::: {.callout-warning}
+#### Faille d'injection sur les tableaux associatifs (`declare -A`)
+
+Dans les évaluations arithmétiques `(( hash[$key]++ ))` ou conditionnelles `[[ -v hash[$key] ]]` antérieures à **Bash 5.2**, l'indice `$key` subit une **double passe d'expansion** : si `$key` provient d'une donnée non fiable (ex. `a[$(id>&2)]`), une commande arbitraire est exécutée [@wooledge_pitfalls] !
+:::
+
+## ⚠️ Anatomie Critique de `set -euo pipefail`
+
+Le « mode strict non officiel » (`set -euo pipefail`) est souvent copié-collé en tête de script comme un talisman, alors qu'il comporte des **pièges structurels majeurs** qu'un administrateur doit maîtriser [@wooledge_faq105; @wooledge_pitfalls] :
+
+| Option                          | Piège en production                                                                                                                                                                                | Contournement robuste                                                                                                                                                    |                                                                                     |             |
+| :------------------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------- | :---------- |
+| **`set -e` (`errexit`)**        | Confond erreur fatale et code non nul légitime renvoyé par `grep`, `test`, `[[ ... ]]` ou une expression arithmétique valant `0` (`(( count++ ))` échoue quand `count=0` !) [@wooledge_faq105].    | Préférer `count=$((count + 1))` ou tester explicitement la condition avec `if`.                                                                                          |                                                                                     |             |
+| **`set -e` dans les fonctions** | Dès qu'une fonction est appelée dans un contexte conditionnel (`if ma_fonction; then` ou `ma_fonction && ...`), **`set -e` est silencieusement désactivé dans tout son corps** [@wooledge_faq105]. | Vérifier explicitement les retours critiques dans la fonction (`cmd                                                                                                      |                                                                                     | return 1`). |
+| **`local var=$(cmd)`**          | La primitive `local` renvoie `0`, ce qui **masque totalement le code d'échec** de `$(cmd)` devant `set -e` [@wooledge_faq105] !                                                                    | Séparer déclaration et affectation : `local var` puis `var=$(cmd)`.                                                                                                      |                                                                                     |             |
+| **`set -o pipefail`**           | Un tube comme `somecmd                                                                                                                                                                             | head -n1` échoue de manière non déterministe quand `head` ferme son entrée prématurément et envoie **`SIGPIPE`** au producteur [@wooledge_faq105; @koalaman_shellcheck]. | Gérer explicitement les pipelines tronqués ou désactiver ponctuellement `pipefail`. |             |
+
+## 🧹 Cycle de Vie, Nettoyage Atomique (`mktemp` + `trap`) & Audit Statique
+
+En s'appuyant sur les signaux POSIX vus en [Brique 5.2](signaux-posix-controle-taches.qmd), la gestion déterministe des ressources temporaires repose sur deux règles complémentaires [@oneuptime2026posix; @cooper2014abs] :
+
+1. **Création atomique avec `mktemp` :** bannissez les noms prévisibles de type `/tmp/job.$$` (vulnérables aux collisions et aux attaques par lien symbolique). `mktemp` garantit un fichier ou répertoire unique créé atomiquement avec des permissions `0600`/`0700`.
+2. **Nettoyage garanti par `trap` :** enregistrez une fonction de nettoyage sur `EXIT`, `INT` (`Ctrl+C`) et `TERM` :
+
+```bash
+#!/usr/bin/env bash
+tmp_dir=$(mktemp -d) || exit 1
+cleanup() {
+  rm -rf -- "${tmp_dir}"
+}
+trap cleanup EXIT INT TERM
+
+```
+
+::: {.callout-note collapse="true"}
+#### Portabilité POSIX (`/bin/sh`) & Analyse statique (`ShellCheck`)
+
+Pour un script destiné à `/bin/sh` (`dash`, `ash`, BusyBox), les opérateurs historiques XSI `-a` et `-o` à l'intérieur de `[ ... ]` sont **obsolètes** et présentent un comportement indéfini au-delà de 4 arguments [@wooledge_pitfalls; @opengroup_posix_sh] :
+
+- **À éviter :** `[ -f "$f" -a -r "$f" ]`
+- **Portable POSIX :** `[ -f "$f" ] && [ -r "$f" ]`
+
+Systématisez enfin l'audit statique avant tout déploiement avec **`shellcheck script.sh`** (détection de quoting manquant, `SIGPIPE`, `local` masqué) et **`checkbashisms script.sh`** pour les scripts POSIX [@koalaman_shellcheck].
+:::
+
+::: {.callout-tip collapse="true"}
+#### Déroulé pédagogique de séance (1h)
+
+| Temps         | Séquence                                                      | Démonstration / Pratique                                                         |
+| :------------ | :------------------------------------------------------------ | :------------------------------------------------------------------------------- |
+| **00–15 min** | Sous-shells, `IFS`, quoting et tableaux (`declare -a` / `-A`) | Piège du compteur en pipeline vs `< <(...)` ; injection d'arguments avec espaces |
+| **15–35 min** | Anatomie critique de `set -euo pipefail` et codes de sortie   | Démonstration en direct du masquage par `local var=$(false)` et `if my_func`     |
+| **35–45 min** | Gestion des signaux et nettoyage atomique                     | Implémentation du patron `mktemp` + `trap cleanup EXIT INT TERM`                 |
+| **45–60 min** | Portabilité POSIX vs Bashismes et analyse statique            | Audit d'un script vulnérable avec `shellcheck` et `checkbashisms`                |
+:::
+
+::: {.lx-brique-nav}
+[⬅️ Brique 8.3 : Mise en Production d'un Service](deploiement-services-production.qmd)
+<span><strong>Module Avancé 1</strong> · Scripting Industriel</span>
+[Module Avancé 2 : Architecture & Internals du Noyau ➡️](architecture-internals-noyau-linux.qmd)
+:::

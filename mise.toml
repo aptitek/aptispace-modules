@@ -1,3 +1,5 @@
 [tools]
 "aqua:quarto-dev/quarto-cli" = "latest"
+"github:aptitek/garde-fou" = "latest"
+"github:aptitek/netyapi" = "0.4.1"
 task = "latest"

@@ -1,0 +1,128 @@
+---
+title: "Git Internals & Workflows Collaboratifs"
+icon: "bi-git"
+icon-tone: "orange"
+order: 36.5
+step: "Linux Avancé 5"
+ring: 5
+prereqs:
+  - linux/inodes-horodatages-et-liens
+  - linux/scripting-bash-robuste-industrialisation
+adjacent:
+  - id: infra/ci-cd
+    why: "Hooks serveur, intégration continue et historiques propres en équipe"
+bibliography: bibliography.bib
+categories:
+  - Linux
+  - "Linux Avancé"
+  - Git
+  - Collaboration
+  - Automatisation
+description: "Module Avancé 5 — Comprendre la plomberie Git (blob, tree, commit, tag, packfiles), les 3 stages d'index de conflit, rebase --autosquash, reflog, git bisect run et les hooks client/serveur."
+---
+
+Utiliser `git add`, `commit` et `push` au quotidien ne suffit plus dès qu'un historique diverge ou qu'une régression critique surgit en production. Comprendre la **plomberie interne** de Git transforme des commandes autrefois intimidantes (`rebase`, `reflog`, `bisect`, `worktree`) en outils chirurgicaux parfaitement prévisibles [@git_usermanual; @chacon_progit_objects].
+
+## 🧱 Plomberie vs Porcelaine : Les 4 Objets Immuables de `.git/objects`
+
+Git sépare ses commandes en deux couches : la **porcelaine** (*porcelain*, interface haut niveau pour les développeurs) et la **plomberie** (*plumbing*, primitives bas niveau comme `cat-file`, `write-tree`, `read-tree`, `rev-parse`, `verify-pack`) [@git_usermanual; @chacon_progit_objects]. Sous le capot, `.git/objects` est un **système de fichiers adressable par le contenu** articulé autour de quatre objets immuables :
+
+::: {.row gap=4 mb=4}
+:::: {.col span=3}
+::::: {.card}
+#### `blob` [Contenu]{.concept-badge .tag-info} {.bi-file-binary}
+
+Stocke uniquement les octets bruts d'un fichier — sans son nom ni ses permissions.
+:::::
+::::
+
+:::: {.col span=3}
+::::: {.card}
+#### `tree` [Dossier]{.concept-badge .tag-primary} {.bi-folder2}
+
+Associe noms de fichiers et modes (`100644`, `040000`) aux empreintes de `blob` ou sous-`tree`.
+:::::
+::::
+
+:::: {.col span=3}
+::::: {.card}
+#### `commit` [DAG]{.concept-badge .tag-success} {.bi-node-plus}
+
+Pointe vers un unique `tree` racine, porte les métadonnées auteur/committer et 0, 1 ou $n$ parents (formant un **graphe orienté acyclique**).
+:::::
+::::
+
+:::: {.col span=3}
+::::: {.card}
+#### `tag` [Jalons]{.concept-badge .tag-warning} {.bi-tag}
+
+Enveloppe permanente et optionnellement signée pointant vers un objet (généralement un commit).
+:::::
+::::
+:::
+
+::: {.callout-note collapse="true"}
+#### Optimisation disque & réseau : Packfiles et compression delta
+
+Pour économiser l'espace et accélérer les transferts, `git gc` regroupe les objets libres dans des **packfiles** (`.pack` + index `.idx`) grâce à la compression delta [@chacon_progit_objects; @git_usermanual]. Git conserve **intacte la version la plus récente** d'un fichier (lecture instantanée en tête de branche) et stocke les versions antérieures sous forme de deltas de quelques octets, inspectables avec **`git verify-pack -v .git/objects/pack/*.idx`**, le tout accéléré par des *reachability bitmaps* (`.bitmap`).
+:::
+
+## 🧭 L'Index (Stages de Conflit), Références & `worktree`
+
+L'**index** (*staging area*) joue le rôle de cache entre le répertoire de travail et la base d'objets. Lors d'un conflit de fusion, il stocke simultanément jusqu'à **trois versions** d'un même chemin dans des *stages* numérotés, inspectables avec **`git ls-files --unmerged`** [@git_usermanual; @git_rev_parse] :
+
+- **`:1:fichier`** : l'ancêtre commun (*base*).
+- **`:2:fichier`** : notre version (`HEAD` / *ours*).
+- **`:3:fichier`** : la branche entrante (*theirs*).
+
+Côté pointeurs, Git distingue trois catégories de références [@git_usermanual; @git_rev_parse] :
+
+| Catégorie                                 | Exemples                                                                   | Portée                                           |
+| :---------------------------------------- | :------------------------------------------------------------------------- | :----------------------------------------------- |
+| **Références standard**                   | `refs/heads/*`, `refs/tags/*`, `refs/remotes/*`                            | Partagées sur l'ensemble du dépôt                |
+| **Références par arbre (`git worktree`)** | `HEAD`, `refs/bisect/*`                                                    | Propres à chaque répertoire de travail parallèle |
+| **Pseudo-refs d'opération**               | `ORIG_HEAD`, `MERGE_HEAD`, `REBASE_HEAD`, `AUTO_MERGE` *(stratégie `ort`)* | État temporaire d'une opération en cours         |
+
+## 🔀 `rebase --autosquash`, Règle d'Or & Filet de Sécurité `reflog`
+
+Dans un workflow collaboratif, **`git rebase`** extrait les différentiels depuis l'ancêtre commun et recrée de **nouveaux commits** (donc de nouveaux hashes) au sommet de la branche cible pour maintenir un historique linéaire [@chacon_progit_rebase; @git_rebase_fr]. En mode interactif (`-i`), l'option **`--autosquash`** fusionne automatiquement les commits préparés avec `git commit --fixup=<hash>` ou `--squash=<hash>` :
+
+```bash
+git commit --fixup=a1b2c3d
+git rebase -i --autosquash main
+
+```
+
+::: {.callout-warning}
+#### La règle d'or absolue du `rebase`
+
+**Ne rebasez jamais des commits déjà publiés hors de votre dépôt sur lesquels d'autres personnes ont basé leur travail** [@chacon_progit_rebase; @git_rebase_fr] : réécrire leurs hashes force une divergence d'historique douloureuse pour toute l'équipe.
+:::
+
+En cas de mauvaise manipulation locale (`reset --hard`, rebase raté), **`git reflog`** reste votre filet de sécurité complet : il enregistre chaque déplacement des pointeurs locaux pendant **90 jours** par défaut (`gc.reflogExpire`, et **30 jours** pour les commits inatteignables via `gc.reflogExpireUnreachable`) avant tout `git prune` [@git_reflog; @git_usermanual].
+
+## 🔍 Industrialisation : `git bisect` & Hooks Client / Serveur
+
+Deux mécanismes transforment Git en véritable outil d'assurance qualité :
+
+1. **Chasse dichotomique aux régressions (`git bisect`) :** explore le DAG en $O(\log_2 N)$ étapes pour isoler le commit exact ayant introduit un bug. Avec **`git bisect run ./test.sh`**, la recherche est 100 % automatisée : le script renvoie `0` (bon), `1–124` (mauvais), ou le code spécial **`125`** pour signaler une révision non compilable à sauter [@git_bisect; @git_usermanual].
+2. **Contrôle qualité par Git Hooks :**
+   - **Hooks côté client** (`pre-commit`, `pre-rebase`, `post-rewrite`, `pre-push`) : accélèrent le retour développeur localement, mais sont **toujours contournables** avec `--no-verify` [@chacon_progit_hooks; @git_githooks].
+   - **Hooks côté serveur** (`pre-receive`, `update` exécuté par branche, `post-receive`) : **seuls capables d'imposer une politique infalsifiable** sur le dépôt central (signature, lint, format des messages) [@chacon_progit_hooks; @git_githooks].
+
+::: {.callout-tip collapse="true"}
+#### Déroulé pédagogique de séance (1h)
+
+| Temps         | Séquence                                                                  | Démonstration / Pratique                                                                                   |
+| :------------ | :------------------------------------------------------------------------ | :--------------------------------------------------------------------------------------------------------- |
+| **00–20 min** | Plomberie Git : objets (`blob`, `tree`, `commit`), DAG et Packfiles       | Création d'un commit sans `git add`/`git commit` (`write-tree` + `cat-file -p`) et inspection d'un `.pack` |
+| **20–35 min** | Index (stages 1/2/3 de conflit), pointeurs `HEAD`, `worktree` et `reflog` | Anatomie d'un conflit avec `git ls-files --unmerged` et sauvetage d'un `reset --hard` via `reflog`         |
+| **35–48 min** | `merge` vs `rebase --autosquash` et règle d'or collaborative              | Nettoyage d'une branche de fonctionnalité avant intégration fast-forward                                   |
+| **48–60 min** | Chasse aux régressions et contrôle qualité automatisé                     | Automatisation d'un `git bisect run` et mise en place d'un couple `pre-commit` / `pre-receive`             |
+:::
+
+::: {.lx-brique-nav}
+[⬅️ Module Avancé 4 : Wayland & PipeWire](stack-graphique-multimedia-wayland-pipewire.qmd)
+<span><strong>Module Avancé 5</strong> · Git Internals</span>
+[Module Avancé 6 : Logs Avancés & Rotation ➡️](logs-rotation-sante-systeme.qmd)
+:::

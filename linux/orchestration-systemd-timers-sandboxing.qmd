@@ -1,0 +1,106 @@
+---
+title: "Orchestration Avancée : systemd, Timers & Sandboxing"
+icon: "bi-gear-wide-connected"
+icon-tone: "green"
+order: 36.3
+step: "Linux Avancé 3"
+ring: 5
+prereqs:
+  - linux/demarrage-systemd-et-cron
+  - linux/architecture-internals-noyau-linux
+adjacent:
+  - id: bigdata/orchestration-gouvernance
+    why: "Graphes de dépendances et garanties d'exécution sans chevauchement"
+bibliography: bibliography.bib
+categories:
+  - Linux
+  - "Linux Avancé"
+  - "Systemd & Services"
+  - Sécurité
+  - Administration
+description: "Module Avancé 3 — Maîtriser l'activation par socket, le graphe d'unités et le profilage de boot, arbitrer entre cron et systemd.timer, limiter les ressources cgroups et durcir ses démons via systemd-analyze security."
+---
+
+Après avoir découvert la chaîne de démarrage et les commandes de base `systemctl` / `crontab` en [Brique 7.3](demarrage-systemd-et-cron.qmd), passons à l'**orchestration avancée** : comment `systemd` parallélise le démarrage par sockets, pilote les quotas `cgroup v2` (vus en [Module Avancé 2](architecture-internals-noyau-linux.qmd)), remplace avantageusement `cron` et confine les services exposés [@ward2014howlinuxworks; @freedesktop_systemd_analyze].
+
+## 🚀 Activation par Socket, Graphe d'Unités & Profilage du Boot
+
+Plutôt que d'attendre séquentiellement que chaque démon ait fini de s'initialiser, **`systemd` (PID 1)** crée immédiatement les **sockets critiques** (comme `systemd-journald.socket` ou D-Bus) : les services dépendants peuvent démarrer en parallèle et écrire dans le tampon du socket pendant que le démon cible finit de se charger [@ward2014howlinuxworks].
+
+Toute l'orchestration repose sur des fichiers déclaratifs d'**unités** (`.service`, `.mount`, `.socket`, `.target`, `.timer`, `.slice`) reliés par deux familles de directives à ne jamais confondre [@ward2014howlinuxworks; @watchgoose2026timers] :
+
+- **Ordonnancement (`After=`, `Before=`) :** fixe uniquement l'**ordre temporel** si les deux unités sont lancées (ne déclenche pas l'autre unité).
+- **Dépendance (`Requires=`, `Wants=`, `RequiresMountsFor=`) :** impose ou suggère le **démarrage conjoint** d'une unité ou d'un point de montage.
+
+```bash
+systemd-analyze critical-chain         # Identifie le chemin critique qui ralentit le boot
+systemctl dot multi-user.target | head # Exporte le graphe de dépendances au format Graphviz
+
+```
+
+Chaque unité est nativement encapsulée dans l'arbre **`cgroups`** via `systemd.resource-control`, permettant de poser des plafonds stricts directement dans le fichier `.service` ou une `.slice` (`MemoryMax=512M`, `CPUQuota=50%`) sans script externe [@freedesktop_systemd_resctrl; @watchgoose2026timers].
+
+## ⏱️ Duel Architectural : `cron` vs `systemd.timer`
+
+Choisir entre `cron(8)` et un couple `systemd.timer` + `.service` (`Type=oneshot`) obéit à des critères d'exploitation précis [@man8_cron; @watchgoose2026timers; @freedesktop_systemd_timer] :
+
+| Critère opérationnel             | `cron` / `crontab`                                                                       | `systemd.timer` + `.service` (`Type=oneshot`)                                                               |
+| :------------------------------- | :--------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------- |
+| **Portabilité & simplicité**     | 1 ligne dans `crontab -e` ; universel (Linux, BSD, macOS, conteneurs sans PID 1 systemd) | 2 fichiers + `daemon-reload` ; spécifique aux hôtes Linux exécutant `systemd`                               |
+| **Rattrapage après coupure**     | Exécution manquée ignorée (sauf couplage `anacron`)                                      | `Persistent=true` (avec `OnCalendar=`) déclenche un rattrapage unique au redémarrage                        |
+| **Chevauchement (*overlap*)**    | Aucune protection native (exécutions concurrentes sauf ajout de `flock -n`)              | Garanti sans chevauchement *(penser à ajouter `TimeoutStartSec=` si la tâche fige)*                         |
+| **Journalisation & test manuel** | Sortie envoyée par mail local (`MAILTO`) ou perdue ; environnement délicat à reproduire  | `stdout`/`stderr` indexés dans `journalctl -u` ; test identique via `systemctl start`                       |
+| **Environnement & échappement**  | `SHELL=/bin/sh`, `PATH=/usr/bin:/bin`, `HOME` défini ; `%` s'échappe en `\%`             | Pas de `HOME` en service système ; `%` introduit un spécificateur (`%h`) et s'échappe en `%%` (`$` en `$$`) |
+
+::: {.callout-important}
+#### Deux subtilités d'exploitation à retenir absolument
+
+1. **Valider chaque expression `OnCalendar=` avant déploiement :** toute unité utilisant `OnCalendar=` est automatiquement ordonnée après `time-sync.target`. Vérifiez toujours les prochaines occurrences avec **`systemd-analyze calendar --iterations=3 "Mon..Fri 03:30"`** [@freedesktop_systemd_timer; @freedesktop_systemd_analyze].
+2. **Timers utilisateurs (`systemctl --user`) :** par défaut, l'instance `systemd` d'un utilisateur s'arrête à sa déconnexion ! Activez la persistance de session avec **`sudo loginctl enable-linger <user>`** pour que ses timers continuent de tourner sans session ouverte [@watchgoose2026timers].
+:::
+
+## 🛡️ Durcissement (Sandboxing) & Audit de Surface d'Exposition
+
+`systemd` permet de confiner finement chaque démon système en réduisant drastiquement ce qu'un attaquant pourrait faire en cas de compromission, puis de mesurer le score d'exposition de **`0.0` (très sûr)** à **`10.0` (exposé)** avec **`systemd-analyze security`** [@freedesktop_systemd_analyze; @archwiki_sandboxing] :
+
+```ini
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/mon-service
+DynamicUser=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+MemoryMax=256M
+CPUQuota=40%
+SystemCallFilter=@system-service
+```
+
+```bash
+systemd-analyze security mon-service.service   # Note de 0.0 à 10.0 avec détail des directives manquantes
+systemd-analyze syscall-filter @system-service # Liste exacte des appels système autorisés par le groupe
+
+```
+
+::: {.callout-note collapse="true"}
+#### Pourquoi les services `--user` ne bénéficient-ils pas du même sandboxing ?
+
+Les directives de confinement noyau (`ProtectSystem=`, `DynamicUser=`, espaces de noms de montage) reposent sur des privilèges système (`CAP_SYS_ADMIN` et changement d'UID) qui ne sont pas accessibles à une instance `systemd --user` non privilégiée pour des raisons de sécurité noyau liées à l'élévation de privilèges [@archwiki_sandboxing; @watchgoose2026timers].
+:::
+
+::: {.callout-tip collapse="true"}
+#### Déroulé pédagogique de séance (1h)
+
+| Temps         | Séquence                                                           | Démonstration / Pratique                                                               |
+| :------------ | :----------------------------------------------------------------- | :------------------------------------------------------------------------------------- |
+| **00–15 min** | PID 1, activation par socket, graphe d'unités et profilage du boot | Diagnostic d'un démarrage avec `systemd-analyze critical-chain` et `systemctl status`  |
+| **15–35 min** | Duel architectural Cron vs `systemd.timer`                         | Migration d'une tâche `crontab` piégée (`%`, `flock`, logs) vers `.service` + `.timer` |
+| **35–45 min** | Validation temporelle et sessions utilisateurs                     | Test avec `systemd-analyze calendar` et activation de `loginctl enable-linger`         |
+| **45–60 min** | Contrôle de ressources `cgroups` et durcissement sécurité          | Audit d'un démon avec `systemd-analyze security` puis baisse du score via sandboxing   |
+:::
+
+::: {.lx-brique-nav}
+[⬅️ Module Avancé 2 : Architecture & Internals du Noyau](architecture-internals-noyau-linux.qmd)
+<span><strong>Module Avancé 3</strong> · Orchestration systemd</span>
+[Module Avancé 4 : Wayland & PipeWire ➡️](stack-graphique-multimedia-wayland-pipewire.qmd)
+:::

@@ -1,0 +1,97 @@
+---
+title: "Stack Graphique & Multimédia : Wayland & PipeWire"
+icon: "bi-display"
+icon-tone: "blue"
+order: 36.4
+step: "Linux Avancé 4"
+ring: 5
+prereqs:
+  - linux/architecture-internals-noyau-linux
+  - linux/orchestration-systemd-timers-sandboxing
+adjacent:
+  - id: ui-ux/principes
+    why: "Comprendre la couche d'affichage, de composition et d'entrée sous les interfaces graphiques"
+bibliography: bibliography.bib
+categories:
+  - Linux
+  - "Linux Avancé"
+  - Graphisme
+  - Multimédia
+  - Sécurité
+description: "Module Avancé 4 — Comprendre pourquoi Wayland + DRM/KMS remplace le pipeline X11, maîtriser le graphe multimédia PipeWire/WirePlumber et le partage d'écran sécurisé via xdg-desktop-portal."
+---
+
+Comment un clic de souris, une fenêtre 3D et un flux micro/caméra traversent-ils un bureau Linux moderne sans copier inutilement les pixels ni laisser une application espionner les autres ? La réponse tient dans le duo **Wayland** (affichage) et **PipeWire** (audio/vidéo), qui remplacent définitivement l'héritage des années 1980 [@bootlin_graphics; @pipewire_overview].
+
+## 🖥️ De la Dette X11 au Chemin Direct Wayland + DRM/KMS
+
+Le protocole historique **X11** (implémenté par Xorg) place le serveur X comme intermédiaire central entre les clients, un gestionnaire de fenêtres séparé et un compositeur externe [@bootlin_graphics; @mangad2026wayland]. Un simple événement clavier ou souris traverse **six sauts** et de multiples changements de contexte :
+
+> Noyau `evdev` $\rightarrow$ Serveur X *(qui ignore les transformations visuelles)* $\rightarrow$ Client $\rightarrow$ Serveur X $\rightarrow$ Compositeur *(événement de damage)* $\rightarrow$ Serveur X *(pageflip)*.
+
+Plus grave sur le plan de la sécurité : sous X11, **n'importe quel client peut espionner les frappes clavier des autres fenêtres, injecter des entrées synthétiques ou capturer tout l'écran** [@freedesktop_wayland_arch; @mangad2026wayland].
+
+Initié en 2008 par Kristian Høgsberg, **Wayland** est un protocole (spécifié en XML autour de `libwayland-client` et `libwayland-server`) qui fusionne serveur d'affichage, gestionnaire de fenêtres et compositeur (Mutter, KWin, Weston, Sway/`wlroots`) en un **composant unique non privilégié**, s'appuyant sur `systemd-logind` ou `seatd` [@bootlin_graphics; @mangad2026wayland] :
+
+::: {.row gap=4 mb=4}
+:::: {.col span=6}
+::::: {.card}
+#### Rendu Direct & DRM/KMS [Performance]{.concept-badge .tag-success} {.bi-gpu-card}
+
+Le client effectue son propre rendu (Mesa / EGL / Vulkan) dans un tampon mémoire partagé avec le compositeur, **sans copie de pixels**. Il notifie seulement la région modifiée (*damage*), et le compositeur pilote directement l'écran via les `ioctl` noyau **DRM/KMS** (*Direct Rendering Manager / Kernel Mode Setting*) [@freedesktop_wayland_arch; @bootlin_graphics].
+:::::
+::::
+
+:::: {.col span=6}
+::::: {.card}
+#### Isolation & Compatibilité XWayland [Sécurité]{.concept-badge .tag-primary} {.bi-shield-lock}
+
+Chaque surface (`wl_surface`) est **strictement isolée** en entrée comme en sortie [@bootlin_graphics; @mangad2026wayland]. Les anciennes applications X11 tournent via **XWayland** (un serveur X *rootless* lancé comme client Wayland) : performances quasi identiques à X11 natif, **mais sans isolation de sécurité entre clients XWayland** [@bootlin_graphics; @archwiki_wayland].
+:::::
+::::
+:::
+
+```bash
+WAYLAND_DEBUG=1 foot # Trace en direct les messages protocole échangés avec le compositeur
+xlsclients           # Liste les applications tournant encore via XWayland
+
+```
+
+## 🎛️ PipeWire & WirePlumber : Le Graphe Multimédia Unifié
+
+En parallèle de Wayland, **PipeWire** unifie toute la pile multimédia Linux en remplaçant à la fois **PulseAudio** (audio grand public), **JACK** (audio professionnel temps réel basse latence) et l'accès exclusif aux caméras/flux vidéo (`v4l2` et capture d'écran) [@pipewire_design; @pipewire_overview] :
+
+- **Graphe de nœuds et greffons SPA :** le moteur relie des **Nodes** dotés de **Ports** d'entrée/sortie par des **Links**, implémentés via des greffons légers **SPA** (*Simple Plugin API*). L'audio transite par *ringbuffers* en mémoire partagée et la vidéo brute par passage de descripteurs de fichiers (*fd passing*, zéro copie) [@pipewire_overview; @pipewire_design].
+- **Politiques & routage via WirePlumber :** la découverte matérielle (ALSA, BlueZ, `libcamera`, `v4l2`), les priorités de routage et le contrôle d'accès sont délégués à **WirePlumber**, un gestionnaire de session modulaire basé sur GObject et des scripts **Lua**, pilotable en ligne de commande via `wpctl` [@pipewire_overview; @wireplumber_docs] :
+
+```bash
+wpctl status # Vue d'ensemble des périphériques audio/vidéo et flux actifs
+wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-
+pw-link -l # Liste les liens actifs entre ports du graphe PipeWire
+
+```
+
+## 🔐 Synergie de Sécurité : Partage d'Écran via `xdg-desktop-portal`
+
+Puisqu'une application Wayland (navigateur WebRTC, OBS, paquet Flatpak) ne peut jamais lire le tampon d'une autre fenêtre, comment partager son écran en toute sécurité ? Elle passe par l'interface D-Bus **`org.freedesktop.portal.ScreenCast`** de **`xdg-desktop-portal`** [@archwiki_pipewire; @xdg_portal_screencast] :
+
+1. **`CreateSession`** : ouvre une session de capture dédiée.
+2. **`SelectSources`** : demande le type de source — écran complet (`1`), fenêtre précise (`2`) ou écran virtuel (`4`).
+3. **`Start`** : le compositeur affiche une **boîte de consentement système** hors de portée de l'application.
+4. **`OpenPipeWireRemote()`** : une fois l'accord donné, le portail transmet au client un descripteur de fichier PipeWire **restreint exclusivement au flux vidéo autorisé** [@xdg_portal_screencast; @archwiki_pipewire].
+
+::: {.callout-tip collapse="true"}
+#### Déroulé pédagogique de séance (1h)
+
+| Temps         | Séquence                                                                  | Démonstration / Pratique                                                                             |
+| :------------ | :------------------------------------------------------------------------ | :--------------------------------------------------------------------------------------------------- |
+| **00–20 min** | Du pipeline X11 (6 sauts, faille d'isolation) au modèle Wayland + DRM/KMS | Inspection des messages protocole en direct avec `WAYLAND_DEBUG=1` et détection des clients XWayland |
+| **20–40 min** | Graphe multimédia PipeWire (Nodes, Ports, SPA) et politiques WirePlumber  | Manipulation en direct du graphe et des profils audio/vidéo avec `wpctl` et `pw-link`                |
+| **40–60 min** | Architecture de sécurité : capture d'écran via `xdg-desktop-portal`       | Traçage D-Bus d'une session `ScreenCast` (`OpenPipeWireRemote`) depuis un navigateur                 |
+:::
+
+::: {.lx-brique-nav}
+[⬅️ Module Avancé 3 : Orchestration systemd & Sandboxing](orchestration-systemd-timers-sandboxing.qmd)
+<span><strong>Module Avancé 4</strong> · Wayland & PipeWire</span>
+[Module Avancé 5 : Git Internals & Workflows ➡️](git-internals-workflows-collaboratifs.qmd)
+:::

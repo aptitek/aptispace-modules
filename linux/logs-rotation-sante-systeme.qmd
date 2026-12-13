@@ -1,0 +1,107 @@
+---
+title: "Logs Avancés, Rotation & Santé Système"
+icon: "bi-journal-medical"
+icon-tone: "yellow"
+order: 36.6
+step: "Linux Avancé 6"
+ring: 5
+prereqs:
+  - linux/observabilite-journaux-et-audit
+  - linux/inodes-horodatages-et-liens
+adjacent:
+  - id: bigdata/kafka-cdc
+    why: "Collecte structurée et acheminement fiable de journaux vers un bus d'événements"
+bibliography: bibliography.bib
+categories:
+  - Linux
+  - "Linux Avancé"
+  - "Observabilité & Logs"
+  - Sécurité
+  - Administration
+description: "Module Avancé 6 — Maîtriser l'architecture à 3 étages (kmsg/auditd, RFC 5424 rsyslog, journald FSS), les quotas journald.conf et la mécanique des descripteurs dans logrotate (postrotate vs copytruncate)."
+---
+
+Vous savez déjà repérer les journaux dans `/var/log/` et interroger `journalctl` ([Brique 8.2](observabilite-journaux-et-audit.qmd)). En exploitation critique, il faut aller beaucoup plus loin : garantir l'intégrité forensique des traces, empêcher qu'une partition `/var` saturée ne fige le serveur, et comprendre pourquoi un fichier de log supprimé peut continuer à remplir le disque [@ward2014howlinuxworks; @freedesktop_journald].
+
+## 🏗️ Architecture de Traçabilité à 3 Étages
+
+La chaîne de journalisation d'un serveur Linux moderne combine trois étages aux responsabilités distinctes :
+
+::: {.row gap=4 mb=4}
+:::: {.col span=4}
+::::: {.card}
+#### Noyau & Audit [Étage 1]{.concept-badge .tag-danger} {.bi-shield-exclamation}
+
+Le tampon circulaire noyau (`/dev/kmsg`, `dmesg`) capte dès l'amorçage pilotes et déclenchements de l'OOM Killer. En parallèle, **`auditd(8)`** reçoit via socket `netlink` les événements de sécurité critiques [@freedesktop_journald; @man8_auditd].
+:::::
+::::
+
+:::: {.col span=4}
+::::: {.card}
+#### Syslog & `rsyslog` [Étage 2]{.concept-badge .tag-info} {.bi-broadcast}
+
+Le protocole **Syslog (RFC 5424)** normalise les messages par couple *facility* / *severity* (`daemon.info`, `auth`), testable avec `logger -p`. `rsyslog` gère files d'attente RAM/disque et modules de sortie (`omfile`, `omfwd`) [@rfc5424; @rsyslog_docs].
+:::::
+::::
+
+:::: {.col span=4}
+::::: {.card}
+#### `systemd-journald` [Étage 3]{.concept-badge .tag-success} {.bi-database-check}
+
+Agrège `/dev/kmsg`, `/dev/log`, `/run/systemd/journal/socket`, `stdout`/`stderr` des services et l'audit Netlink dans des journaux binaires indexés [@freedesktop_journald].
+:::::
+::::
+:::
+
+Deux comportements de signaux et de persistance sont essentiels à connaître en incident :
+
+- **`auditd(8)` :** utilise `SIGHUP` pour recharger sa configuration, **`SIGUSR1` pour forcer une rotation immédiate**, et pilote finement la réaction en cas de disque plein via `space_left_action` et `disk_full_action` [@man8_auditd].
+- **`systemd-journald` :** écrit d'abord en RAM volatile dans `/run/log/journal/` au pré-boot, puis bascule vers le stockage persistant `/var/log/journal/` sur `SIGUSR1` (`journalctl --flush`), tandis que `SIGUSR2` (`journalctl --rotate`) archive immédiatement les fichiers actifs [@freedesktop_journald; @freedesktop_journalctl]. Pour prouver qu'aucune trace n'a été falsifiée, **`journalctl --verify --verify-key=<clé>`** vérifie la cohérence interne et le scellement cryptographique **Forward Secure Sealing (FSS)** [@freedesktop_journalctl].
+
+## 💾 Quotas `journald.conf` & Purge Atomique d'Urgence
+
+Pour éviter le gel des services sur une partition `/var` saturée, `/etc/systemd/journald.conf` applique automatiquement deux garde-fous [@freedesktop_journald_conf] :
+
+- **`SystemMaxUse=`** : plafonné par défaut à **10 %** du système de fichiers (max **4 Gio**).
+- **`SystemKeepFree=`** : conserve **15 %** libres (max **4 Gio**).
+
+`journald` retient toujours la limite la plus stricte, mais **ne supprime jamais les fichiers `.journal` actifs** (uniquement les fichiers archivés) [@freedesktop_journald_conf]. En intervention d'urgence, il faut donc **enchaîner rotation et purge en une seule commande** [@freedesktop_journalctl] :
+
+```bash
+sudo journalctl --rotate --vacuum-size=500M
+# Ou par ancienneté :
+sudo journalctl --rotate --vacuum-time=7d
+
+```
+
+## 🔄 Mécanique Unix de `logrotate` : `postrotate` vs `copytruncate`
+
+Pour les fichiers plats de `/var/log` (état suivi dans `/var/lib/logrotate.status`), **`logrotate(8)`** met directement en jeu le modèle Unix des inodes et descripteurs de fichiers (`open()`, `unlink()`) vu en [Brique 2.3](inodes-horodatages-et-liens.qmd) [@man8_logrotate; @ward2014howlinuxworks] :
+
+| Stratégie `logrotate`                    | Mécanisme interne                                                                                                                                                                                                     | Risque & garde-fou                                                                                                                                                                                                                                                    |
+| :--------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **`create` + `postrotate`** *(nominale)* | Renomme `app.log` $\rightarrow$ `app.log.1`, crée un nouveau `app.log` vide (nouvel inode), puis envoie `SIGHUP` au démon pour qu'il ferme l'ancien descripteur et ouvre le nouveau [@man8_logrotate; @rsyslog_docs]. | Si le signal est oublié, le démon continue d'écrire sur l'ancien inode : même après `rm`, l'espace disque reste bloqué (**espace fantôme** repérable avec `sudo lsof +L1`, vu en [Brique 5.3](surveillance-temps-reel-ressources.qmd)) [@man8_logrotate; @man8_lsof]. |
+| **`copytruncate`** *(repli)*             | Copie le fichier en place puis tronque l'original à `0` octet (utile uniquement si l'application ne sait pas rouvrir son log sans redémarrer).                                                                        | **Fenêtre de course critique** entre la copie et la troncature : toute ligne écrite dans l'intervalle est **définitivement perdue** [@man8_logrotate].                                                                                                                |
+
+::: {.callout-note collapse="true"}
+#### Pourquoi combiner `compress` avec `delaycompress` ?
+
+Lorsque certains démons mettent quelques secondes à traiter le signal `postrotate` et fermer leur ancien descripteur, compresser immédiatement `app.log.1` en `gzip`/`zstd` corromprait ou interromprait les dernières écritures. La directive **`delaycompress`** diffère d'un cycle la compression pour laisser le fichier reposer sereinement [@man8_logrotate].
+:::
+
+::: {.callout-tip collapse="true"}
+#### Déroulé pédagogique de séance (1h)
+
+| Temps         | Séquence                                                                                   | Démonstration / Pratique                                                                                                     |
+| :------------ | :----------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------- |
+| **00–15 min** | Architecture à 3 étages : `dmesg` (`/dev/kmsg`), Syslog RFC 5424 (`rsyslog`) et `journald` | Injection de test avec `logger -p`, inspection `dmesg` et bascule `/run` $\rightarrow$ `/var`                                |
+| **15–30 min** | Santé système, audit sécurité (`auditd`) et intégrité cryptographique                      | Recherche d'événements critiques, vérification `journalctl --verify` (FSS) et signaux `auditd`                               |
+| **30–48 min** | Mécanique Unix des descripteurs, `logrotate` et piège de l'espace fantôme                  | Reproduction d'un disque plein par fichier supprimé maintenu ouvert (`lsof`), puis comparatif `postrotate` vs `copytruncate` |
+| **48–60 min** | Politiques de rétention et déblocage d'une partition `/var` saturée                        | Configuration de `SystemMaxUse=` / `SystemKeepFree=` et purge atomique `--rotate --vacuum-size=`                             |
+:::
+
+::: {.lx-brique-nav}
+[⬅️ Module Avancé 5 : Git Internals & Workflows](git-internals-workflows-collaboratifs.qmd)
+<span><strong>Module Avancé 6</strong> · Logs & Santé Système</span>
+[Module Avancé 7 : Troubleshooting & Rôle des LLM ➡️](methodologie-troubleshooting-llm.qmd)
+:::

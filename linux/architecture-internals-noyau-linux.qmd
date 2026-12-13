@@ -1,0 +1,154 @@
+---
+title: "Architecture & Internals du Noyau Linux"
+icon: "bi-cpu-fill"
+icon-tone: "cyan"
+order: 36.2
+step: "Linux Avancé 2"
+ring: 5
+prereqs:
+  - linux/architecture-gnu-linux-posix
+  - linux/inodes-horodatages-et-liens
+  - linux/peripheriques-disques-et-montage
+adjacent:
+  - id: docker/conteneurs
+    why: "Mise en pratique directe des namespaces et cgroup v2 par les moteurs de conteneurs"
+bibliography: bibliography.bib
+categories:
+  - Linux
+  - "Linux Avancé"
+  - "Noyau Linux"
+  - Architecture
+  - Sécurité
+description: "Module Avancé 2 — Plonger dans les wrappers syscall glibc, les 4 objets du VFS, procfs vs sysfs, modprobe/udev, les 8 namespaces, cgroup v2, la sûreté eBPF et le cycle de vie Mainline/LTS."
+---
+
+La [Brique 1.1](architecture-gnu-linux-posix.qmd) a posé la frontière entre espace utilisateur (Ring 3) et noyau monolithique modulaire (Ring 0), ainsi que les bases des inodes ([Brique 2.3](inodes-horodatages-et-liens.qmd)) et des processus ([Brique 5.1](anatomie-filiation-etats-processus.qmd)). Ouvrons maintenant le capot du **noyau Linux** pour comprendre les structures internes qui rendent possibles le matériel à chaud, les conteneurs et l'observabilité moderne [@windriver2024kernels; @ward2014howlinuxworks].
+
+## ⚡ Franchissement Syscall : Sous le Capot de la `glibc`
+
+Lorsque vos programmes invoquent `open()`, `read()`, `fork()` ou `exec()`, ils ne déclenchent pas directement l'instruction CPU : la **`glibc`** expose la frontière noyau via **trois types d'enveloppes** (*wrappers*) [@ward2014howlinuxworks; @glibc_syscalls] :
+
+1. **Wrappers assembleur générés automatiquement :** chargent le numéro d'appel système dans le registre dédié (ex. `mov $0x29, %eax`) puis exécutent l'instruction `syscall`.
+2. **Macros C internes (`INTERNAL_*` / `INLINE_*`) :** utilisées en interne par la bibliothèque C pour éviter un saut de fonction superflu.
+3. **Implémentations dédiées :** requises lorsqu'une adaptation ABI, une gestion de signaux ou un verrouillage utilisateur est nécessaire avant d'entrer dans le noyau [@glibc_syscalls].
+
+## 🗂️ Le Virtual File System (VFS), `procfs` et `sysfs`
+
+Pour qu'un même appel `read()` fonctionne indifféremment sur `ext4`, `XFS`, un partage réseau ou une mémoire vive virtuelle, le noyau interpose le **Virtual File System (VFS)** autour de **quatre structures fondamentales** [@kernel_vfs; @lkl_intro] :
+
+::: {.row gap=4 mb=4}
+:::: {.col span=3}
+::::: {.card}
+#### `superblock` [Volume]{.concept-badge .tag-primary} {.bi-hdd}
+
+Métadonnées globales d'un système de fichiers monté (taille de bloc, état, table d'opérations).
+:::::
+::::
+
+:::: {.col span=3}
+::::: {.card}
+#### `inode` [Objet]{.concept-badge .tag-info} {.bi-file-earmark-binary}
+
+Attributs d'un fichier (droits, propriétaire, horodatages) et pointeurs vers ses blocs sur disque.
+:::::
+::::
+
+:::: {.col span=3}
+::::: {.card}
+#### `dentry` [Chemin]{.concept-badge .tag-success} {.bi-signpost-split}
+
+Lien nom-inode mis en cache (*dcache*) pour accélérer la résolution des chemins.
+:::::
+::::
+
+:::: {.col span=3}
+::::: {.card}
+#### `file` [Session]{.concept-badge .tag-warning} {.bi-file-earmark-arrow-up}
+
+État d'un fichier **ouvert** par un processus précis (position du curseur, mode `O_RDONLY`/`O_RDWR`).
+:::::
+::::
+:::
+
+Cette même couche VFS expose deux systèmes de fichiers virtuels en RAM aux rôles bien distincts [@kernel_internals_proc_sys; @billimoria2021lkp2] :
+
+| Système virtuel | Point de montage | Rôle interne et bonnes pratiques                                                                                                                                                                                                         |
+| :-------------- | :--------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **`procfs`**    | `/proc`          | Crée des inodes à la demande pour exposer l'état des processus et les réglages noyau (`/proc/sys` via `sysctl`). **Usage comme interface de pilote matériel déconseillé en amont** [@kernel_internals_proc_sys; @billimoria2021lkp2].    |
+| **`sysfs`**     | `/sys`           | Exporte le modèle objet du noyau (`kobjects`) sous forme de vues topologiques (`bus/`, `class/`, `devices/`, `kernel/`). **Interface standard** des pilotes vers l'espace utilisateur [@kernel_internals_proc_sys; @billimoria2021lkp2]. |
+
+## 🔌 Modules Noyau (`modprobe`) & Périphériques à Chaud (`udev`)
+
+Le chargement dynamique d'un pilote (`.ko`) repose sur une coopération étroite entre espace noyau et espace utilisateur [@man8_modprobe; @linuxcom_udev] :
+
+- **`depmod` & `modprobe` :** `modprobe` consulte l'index binaire `/lib/modules/$(uname -r)/modules.dep.bin` (compilé par `depmod`) pour charger automatiquement un module et toutes ses dépendances, la résolution finale des symboles s'effectuant dans le noyau [@man8_modprobe]. Pour simuler sans modifier le système :
+  ```bash
+  modprobe -n -v --show-depends ext4
+
+  ```
+
+- **`udev` :** démon en espace utilisateur qui écoute les événements noyau (*uevents*) adossés à `sysfs` pour peupler dynamiquement `/dev` et appliquer des règles de nommage persistantes dès qu'un périphérique est branché [@linuxcom_udev].
+
+## 🛡️ Briques Modernes : `namespaces`, `cgroup v2`, eBPF & Gouvernance
+
+La conteneurisation et l'observabilité temps réel reposent sur **trois mécanismes natifs** du noyau :
+
+::: {.row gap=4 mb=4}
+:::: {.col span=4}
+::::: {.card}
+#### 4.0.1 `namespaces` [Isolation]{.concept-badge .tag-primary} {.bi-boxes}
+
+Cloisonnent la vision du système en **8 dimensions** : `mnt`, `pid`, `net`, `ipc`, `uts`, `user`, `cgroup` et `time`, manipulés par `clone()`, `unshare()` et `setns()` et visibles dans `/proc/<pid>/ns/`. Seuls les *user namespaces* sont créables sans la capacité `CAP_SYS_ADMIN` [@man7_namespaces].
+:::::
+::::
+
+:::: {.col span=4}
+::::: {.card}
+#### `cgroup v2` [Quotas]{.concept-badge .tag-warning} {.bi-sliders}
+
+Remplace les hiérarchies multiples de la v1 par une **hiérarchie unifiée unique** (`0x63677270`) distribuant les contrôleurs (`cgroup.controllers`) et implémentant le filtrage d'accès aux périphériques via eBPF (`BPF_PROG_TYPE_CGROUP_DEVICE`) [@kernel_cgroupv2].
+:::::
+::::
+
+:::: {.col span=4}
+::::: {.card}
+#### eBPF [Programmabilité]{.concept-badge .tag-success} {.bi-lightning-charge}
+
+Exécute des programmes événementiels sandboxés sur des *hooks* noyau (`kprobes`, tracepoints, sockets) après passage obligatoire par un **vérificateur** (garantissant terminaison et sûreté mémoire), compilation **JIT** native et durcissement (*read-only*, *constant blinding*, mitigations Spectre) [@ebpf_io_whatis; @kernel_ebpf_classic].
+:::::
+::::
+:::
+
+```bash
+# Expérimenter l'isolation sans privilèges root (user + uts namespace) :
+unshare --user --uts --map-root-user bash -c 'hostname sandbox && hostname && ls -l /proc/$$/ns'
+
+```
+
+::: {.callout-note collapse="true"}
+#### Gouvernance & Cycle de vie des versions du noyau (Mainline vs LTS)
+
+Le projet officiel `kernel.org` distingue quatre branches de publication [@kernel_releases; @tuxcare2024cves] :
+
+- **Prepatch (RC) :** versions candidates de test destinées aux développeurs.
+- **Mainline :** arbre principal maintenu par Linus Torvalds, publié toutes les **9 à 10 semaines**.
+- **Stable :** correctifs de bugs et de sécurité rétroportés sur la dernière version Mainline.
+- **LTS (*Longterm*) :** branches maintenues pendant plusieurs années, **privilégiées en production** pour absorber durablement le flux continu de vulnérabilités CVE sans régression d'ABI [@kernel_releases; @tuxcare2024cves].
+:::
+
+::: {.callout-tip collapse="true"}
+#### Déroulé pédagogique de séance (1h)
+
+| Temps         | Séquence                                                                 | Démonstration / Pratique                                                           |
+| :------------ | :----------------------------------------------------------------------- | :--------------------------------------------------------------------------------- |
+| **00–15 min** | Monolithique vs Micro-noyau, `glibc` et franchissement Syscall           | Désassemblage/traçage d'un appel système simple et distinction `fork()`/`exec()`   |
+| **15–30 min** | Couche VFS (`superblock`, `inode`, `dentry`, `file`), `/proc` et `/sys`  | Exploration comparée d'un processus dans `/proc/<pid>` et d'un bus PCI dans `/sys` |
+| **30–45 min** | Modules noyau et gestion dynamique des périphériques                     | Simulation `modprobe -n -v --show-depends` et inspection des événements `udev`     |
+| **45–60 min** | Isolation (`namespaces`, `cgroup v2`), sûreté eBPF et cycle Mainline/LTS | Création d'un espace isolé avec `unshare` et lecture de `/proc/$$/ns`              |
+:::
+
+::: {.lx-brique-nav}
+[⬅️ Module Avancé 1 : Scripting Bash Robuste](scripting-bash-robuste-industrialisation.qmd)
+<span><strong>Module Avancé 2</strong> · Internals Noyau</span>
+[Module Avancé 3 : Orchestration systemd & Sandboxing ➡️](orchestration-systemd-timers-sandboxing.qmd)
+:::

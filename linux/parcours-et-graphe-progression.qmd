@@ -150,6 +150,22 @@ aptitek.createCurriculumDagSimulator("#linux-dag-sim")
 :::
 
 ::: {.row gap=4 mb=4}
+:::: {.col span=12}
+::::: {.card}
+#### Parcours Linux Avancé — 7 Modules d'Approfondissement [Post-Ch. 8]{.concept-badge .tag-danger} {.bi-rocket-takeoff}
+
+1. [Scripting Bash Robuste & Industrialisation](scripting-bash-robuste-industrialisation.qmd) *(Linux Avancé 1)* — sous-shells `< <(...)`, tableaux `-a`/`-A`, pièges de `set -euo pipefail`, `mktemp` + `trap`, `ShellCheck`.
+2. [Architecture & Internals du Noyau Linux](architecture-internals-noyau-linux.qmd) *(Linux Avancé 2)* — wrappers `glibc`, VFS, `procfs`/`sysfs`, `modprobe`/`udev`, `namespaces`, `cgroup v2`, eBPF & cycle LTS.
+3. [Orchestration Avancée : `systemd`, Timers & Sandboxing](orchestration-systemd-timers-sandboxing.qmd) *(Linux Avancé 3)* — activation par socket, `cron` vs `systemd.timer`, `cgroups`, `systemd-analyze security`.
+4. [Stack Graphique & Multimédia : Wayland & PipeWire](stack-graphique-multimedia-wayland-pipewire.qmd) *(Linux Avancé 4)* — X11 vs Wayland + DRM/KMS, graphe PipeWire/WirePlumber, `xdg-desktop-portal`.
+5. [Git Internals & Workflows Collaboratifs](git-internals-workflows-collaboratifs.qmd) *(Linux Avancé 5)* — plomberie `.git/objects`, packfiles, index 3 stages, `rebase --autosquash`, `reflog`, `bisect run`, hooks.
+6. [Logs Avancés, Rotation & Santé Système](logs-rotation-sante-systeme.qmd) *(Linux Avancé 6)* — `kmsg`/`auditd`, RFC 5424 `rsyslog`, `journald` FSS & quotas, `logrotate` (`postrotate` vs `copytruncate`).
+7. [Méthodologie Scientifique de Troubleshooting & LLM](methodologie-troubleshooting-llm.qmd) *(Linux Avancé 7)* — triage SRE, Netflix 60s, méthode USE, `strace`/`ftrace`, 9 règles d'Agans, Delta Debugging & hygiène IA (`man(7)`).
+:::::
+::::
+:::
+
+::: {.row gap=4 mb=4}
 :::: {.col span=4}
 ::::: {.card}
 #### Atelier Hors-Graphe {.bi-pc-display-horizontal}
