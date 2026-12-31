@@ -1,142 +1,111 @@
 ---
-title: "Aide-Mémoire Docker"
+title: "Aide-Mémoire : Docker, Compose & Kubernetes"
 icon: "bi-lightning-charge-fill"
 icon-tone: "yellow"
 order: 45
-step: "Docker 7/7 · Mémo"
+step: "Docker 10/10 · Mémo"
 ring: 5
 prereqs:
-  - docker/compose
+  - docker/kubernetes-deploiement-resilience
 adjacent:
   - id: linux/cheatsheet
-    why: "Aide-mémoire complémentaire pour les commandes conteneurs"
+    why: "Aide-mémoire complémentaire des commandes GNU/Linux et diagnostic POSIX"
+bibliography: bibliography.bib
 categories:
   - Docker
-  - Conteneurisation
+  - Kubernetes
   - "Bash & CLI"
   - Aide-Mémoire
-description: "Synthèse complète et guide de référence rapide des commandes indispensables de la CLI Docker."
+description: "Référence rapide structurée de toutes les commandes indispensables Docker CLI, Docker Compose V2 et kubectl, avec constructeur interactif audité."
 ---
 
-Cet aide-mémoire rassemble les commandes Docker les plus utilisées au quotidien par les développeurs et administrateurs système, classées par thématique avec leurs options courantes.
+Cet aide-mémoire réunit les commandes essentielles pour construire, diagnostiquer, orchestrer et maintenir vos conteneurs **Docker**, vos piles **Docker Compose V2** et vos clusters **Kubernetes (`kubectl`)** [@docker_docs_engine; @compose_spec; @k8s_docs_concepts].
 
-::: {.card-window .mb-4}
-#### Recherche Rapide par Catégorie {.bi-search}
+## 🗂️ Référence Rapide par Famille d'Opérations
 
-:::: {.tabs .cheatsheet-tabset}
+::: {.card-window}
+#### Catalogue des Commandes par Domaine {.bi-journal-code}
+
+:::: {.tabs .cheatsheet-docker-tabset}
 ##### Conteneurs {.bi-box-seam}
-Gestion du cycle de vie des conteneurs.
 
-##### Images {.bi-layers}
-Construction, téléchargement et suppression des images.
+| Commande                                          | Effet exact                                                                 |
+| :------------------------------------------------ | :-------------------------------------------------------------------------- |
+| `docker run -d -p 127.0.0.1:8080:80 --name w img` | Instancie et démarre `img` en arrière-plan, port lié à `localhost:8080`.    |
+| `docker run --rm -it alpine:3.20 sh`              | Ouvre un shell interactif éphémère automatiquement détruit à la sortie.     |
+| `docker ps` / `docker ps -a`                      | Liste les conteneurs actifs (`Up`) ou **tous** les conteneurs (`Exited`).   |
+| `docker stop <nom>` / `docker kill <nom>`         | Arrêt gracieux (`SIGTERM` + délai 10 s) vs arrêt immédiat (`SIGKILL`).      |
+| `docker start <nom>` / `docker restart <nom>`     | Relance un conteneur existant sans perdre sa couche `upperdir`.             |
+| `docker rm <nom>` / `docker rm -f <nom>`          | Supprime un conteneur arrêté (ou force son arrêt + suppression).            |
 
-##### Logs & Diagnostic {.bi-journal-check}
-Inspection, débogage et surveillance des performances.
+##### Images & Build {.bi-layers}
 
-##### Volumes & Réseaux {.bi-hdd-rack}
-Persistance et communication inter-conteneurs.
+| Commande                                          | Effet exact                                                                 |
+| :------------------------------------------------ | :-------------------------------------------------------------------------- |
+| `docker build -t app:1.0.0 .`                     | Construit une image OCI avec BuildKit à partir du `Dockerfile` courant.     |
+| `docker build --no-cache -t app:1.0.0 .`          | Force la reconstruction complète en ignorant le cache de couches.           |
+| `docker images` / `docker history app:1.0.0`      | Liste les images locales et détaille le poids de chaque couche.             |
+| `docker pull <img:tag>` / `docker push <img:tag>` | Télécharge ou publie une image sur un Registry OCI (Docker Hub, `ghcr.io`). |
+| `docker tag app:1.0.0 ghcr.io/org/app:1.0.0`      | Crée une étiquette canonique ciblant un Registry distant.                   |
+| `docker rmi <img:tag>`                            | Supprime une image locale (aucun conteneur ne doit plus y faire référence). |
 
-##### Nettoyage {.bi-broom}
-Purger l'espace disque encombré.
+##### Diagnostic & Réseau {.bi-search}
+
+| Commande                                          | Effet exact                                                                 |
+| :------------------------------------------------ | :-------------------------------------------------------------------------- |
+| `docker logs -f --tail 100 <nom>`                 | Suit en direct les 100 dernières lignes `stdout`/`stderr` du PID 1.         |
+| `docker inspect <nom>`                            | Extrait tout l'état JSON (`ExitCode`, `OOMKilled`, `Mounts`, `IPAddress`).  |
+| `docker exec -it <nom> sh`                        | Ouvre un terminal interactif à l'intérieur d'un conteneur actif.            |
+| `docker stats` / `docker top <nom>`               | Affiche la télémétrie CPU/RAM/I/O en direct et les processus du conteneur.  |
+| `docker volume ls` / `docker volume inspect <v>`  | Liste et inspecte les volumes persistants gérés par le démon.               |
+| `docker network create <net>` / `inspect <net>`   | Crée un pont personnalisé (avec DNS `127.0.0.11`) et liste ses membres.     |
+
+##### Compose V2 {.bi-boxes}
+
+| Commande                                          | Effet exact                                                                 |
+| :------------------------------------------------ | :-------------------------------------------------------------------------- |
+| `docker compose up -d --build`                    | Construit et démarre toute la stack déclarée dans `compose.yaml`.           |
+| `docker compose --profile debug up -d`            | Active en plus les services optionnels marqués `profiles: ["debug"]`.       |
+| `docker compose ps` / `docker compose logs -f`    | Vérifie la santé (`healthy`) et agrège les journaux de tous les services.   |
+| `docker compose config`                           | Valide la syntaxe YAML et affiche la configuration résolue.                 |
+| `docker compose down`                             | Arrête et supprime conteneurs et réseaux (**préserve** les volumes nommés). |
+| `docker compose down -v`                          | **Purge destructive :** supprime aussi tous les volumes de données !        |
+
+##### Kubernetes (`kubectl`) {.bi-diagram-3}
+
+| Commande                                          | Effet exact                                                                 |
+| :------------------------------------------------ | :-------------------------------------------------------------------------- |
+| `kubectl apply -f k8s/`                           | Applique déclarativement tous les manifestes YAML du dossier `k8s/`.        |
+| `kubectl get pods,svc,ing -o wide`                | Affiche l'état des Pods, Services, Ingress et les nœuds d'hébergement.      |
+| `kubectl describe pod <pod>`                      | Affiche les événements du Scheduler/Kubelet (idéal sur `Pending`/`CrashLoop`). |
+| `kubectl logs -f -l app=webapp`                   | Suit les journaux de tous les Pods portant le label `app=webapp`.           |
+| `kubectl scale deploy/webapp --replicas=5`        | Ajuste à chaud le nombre de réplicas désirés.                               |
+| `kubectl rollout status` / `rollout undo deploy/w`| Suit un déploiement progressif ou revient instantanément à la version N-1.  |
+
+##### Nettoyage Disque {.bi-broom}
+
+| Commande                                          | Niveau d'impact sur le disque hôte                                          |
+| :------------------------------------------------ | :-------------------------------------------------------------------------- |
+| `docker system df`                                | Mesure l'espace occupé par les images, conteneurs, volumes et le cache.     |
+| `docker image prune`                              | Supprime uniquement les couches orphelines sans tag (*dangling*).           |
+| `docker container prune`                          | Supprime tous les conteneurs à l'état `Exited`.                             |
+| `docker builder prune`                            | Libère le cache de construction BuildKit accumulé.                          |
+| `docker system prune -a --volumes`                | **Grand nettoyage :** détruit toute image, conteneur et volume inactifs !   |
 ::::
 :::
 
-## 🛠️ Générateur Interactif de Commande `docker run`
+## 🛠️ Constructeur & Auditeur Interactif de Commandes (`docker` · `compose` · `kubectl`)
 
-Configurez les drapeaux (*flags*) ci-dessous pour construire en temps réel la commande de lancement optimale pour votre conteneur :
+Assemblez votre commande en cochant les drapeaux souhaités : l'auditeur intégré vérifie instantanément le respect des bonnes pratiques de sécurité en production (utilisateur non-root, quotas mémoire *cgroups*, liaison `127.0.0.1`, absence de `:latest` et interdiction de `--privileged`) :
 
-::: {.card-window .mb-4}
-#### Constructeur Interactif de Commande `docker run` {.bi-gear-fill}
+::: {.card-window}
+#### Générateur de Commandes & Auditeur Sécurité Temps Réel {.bi-terminal-plus}
 
-:::: {.tabs}
-##### Configuration des Flags {.bi-sliders}
-
-- [Exécuter en arrière-plan (-d / detached)]{.checkbox #opt_detached checked=true}
-- [Supprimer le conteneur à l'arrêt (--rm)]{.checkbox #opt_rm checked=false}
-- [Attribuer un nom personnalisé (--name mon-app)]{.checkbox #opt_name checked=true}
-- [Rediriger un port (-p 8080:80)]{.checkbox #opt_port checked=true}
-- [Monter un volume (-v $PWD/app:/app)]{.checkbox #opt_vol checked=false}
-- [Ajouter une variable d'environnement (-e ENV=prod)]{.checkbox #opt_env checked=false}
-
-[Image Docker]{.select #opt_image options="nginx:alpine,postgres:15,node:18-alpine,redis:7" value="nginx:alpine"}
-::::
-
-:::: {#cmd-builder-terminal .terminal}
-#### Commande Générée {.bi-terminal}
+:::: {#docker-cli-builder-sim}
 ::::
 :::
 
 ```{ojs}
-//| echo: false
-_cmdBuilder = {
-  opt_detached;
-  opt_rm;
-  opt_name;
-  opt_port;
-  opt_vol;
-  opt_env;
-  opt_image;
-
-  let cmd = "docker run";
-  if (opt_detached) cmd += " -d";
-  if (opt_rm) cmd += " --rm";
-  if (opt_name) cmd += " --name mon-app";
-  if (opt_port) cmd += " -p 8080:80";
-  if (opt_vol) cmd += " -v $PWD/app:/app";
-  if (opt_env) cmd += " -e ENV=production";
-  cmd += " " + opt_image;
-
-  const term = aptitek.createTerminal("#cmd-builder-terminal", { defaultPrompt: false, showCursor: false });
-  term.writeLine("Copiez la commande générée :", { type: "info" });
-  term.writeLine(cmd, { type: "success" });
-
-  invalidation.then(() => term.destroy());
-}
+//| output: false
+aptitek.createDockerKubectlBuilderSimulator("#docker-cli-builder-sim")
 ```
-
-## 🚀 1. Gestion des Conteneurs
-
-| Commande         | Description                                        | Exemple / Options                         |
-| :--------------- | :------------------------------------------------- | :---------------------------------------- |
-| `docker run`     | Crée et démarre un nouveau conteneur.              | `docker run -d -p 80:80 --name web nginx` |
-| `docker ps`      | Liste les conteneurs actifs (*Running*).           | `docker ps`                               |
-| `docker ps -a`   | Liste **tous** les conteneurs (actifs et arrêtés). | `docker ps -a`                            |
-| `docker stop`    | Arrête proprement un conteneur (*SIGTERM*).        | `docker stop mon-conteneur`               |
-| `docker start`   | Redémarre un conteneur arrêté.                     | `docker start mon-conteneur`              |
-| `docker restart` | Redémarre un conteneur en cours d'exécution.       | `docker restart mon-conteneur`            |
-| `docker kill`    | Force l'arrêt immédiat (*SIGKILL*).                | `docker kill mon-conteneur`               |
-| `docker rm`      | Supprime un conteneur arrêté.                      | `docker rm mon-conteneur`                 |
-| `docker rm -f`   | Force l'arrêt et la suppression d'un conteneur.    | `docker rm -f mon-conteneur`              |
-
-## 📦 2. Gestion des Images
-
-| Commande         | Description                                   | Exemple                              |
-| :--------------- | :-------------------------------------------- | :----------------------------------- |
-| `docker build`   | Construit une image à partir d'un Dockerfile. | `docker build -t mon-app:1.0 .`      |
-| `docker images`  | Liste les images stockées localement.         | `docker images`                      |
-| `docker pull`    | Télécharge une image depuis Docker Hub.       | `docker pull postgres:15`            |
-| `docker push`    | Envoie une image locale vers un Registry.     | `docker push mon-pseudo/mon-app:1.0` |
-| `docker rmi`     | Supprime une image locale.                    | `docker rmi nginx:latest`            |
-| `docker tag`     | Crée un alias / tag pour une image.           | `docker tag app:latest app:v1.0`     |
-| `docker history` | Affiche les couches d'une image.              | `docker history mon-app`             |
-
-## 🔍 3. Logs, Inspection & Diagnostic
-
-| Commande          | Description                                     | Exemple                                   |
-| :---------------- | :---------------------------------------------- | :---------------------------------------- |
-| `docker logs`     | Affiche les journaux d'un conteneur.            | `docker logs mon-conteneur`               |
-| `docker logs -f`  | Suit les logs en temps réel (*follow*).         | `docker logs -f --tail 100 mon-conteneur` |
-| `docker exec -it` | Ouvre un shell interactif dans le conteneur.    | `docker exec -it mon-conteneur bash`      |
-| `docker inspect`  | Rend les métadonnées JSON complètes d'un objet. | `docker inspect mon-conteneur`            |
-| `docker stats`    | Affiche la consommation CPU/RAM en direct.      | `docker stats`                            |
-| `docker top`      | Affiche les processus internes d'un conteneur.  | `docker top mon-conteneur`                |
-
-## 🧹 4. Maintenance et Nettoyage de l'Espace Disque
-
-| Commande                           | Action                                                 | Niveau de Danger  |
-| :--------------------------------- | :----------------------------------------------------- | :---------------- |
-| `docker system df`                 | Affiche l'utilisation disque détaillée par Docker.     | 🟢 Sans danger     |
-| `docker image prune`               | Purge les images non étiquetées (*dangling*).          | 🟢 Sans danger     |
-| `docker container prune`           | Purge tous les conteneurs arrêtés.                     | 🟡 Prudence        |
-| `docker volume prune`              | Purge tous les volumes non rattachés.                  | 🟠 Attention       |
-| `docker system prune -a --volumes` | **Purger TOUT** ce qui n'est pas utilisé actuellement. | 🔴 Grand Nettoyage |

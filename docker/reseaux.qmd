@@ -1,239 +1,128 @@
 ---
-title: "Réseaux et Communication Docker"
+title: "Réseaux Virtuels, Drivers, NAT & Résolution DNS"
 icon: "bi-hdd-network"
 icon-tone: "blue"
 order: 43
-step: "Docker 5/7"
+step: "Docker 5/10"
 ring: 4
 prereqs:
   - docker/conteneurs
+  - docker/cycle
   - linux/reseau-diagnostic-et-ssh
 adjacent:
   - id: linux/deploiement-services-production
-    why: "Isolation réseau interne entre reverse-proxy web et base de données"
+    why: "Cloisonnement réseau interne entre frontal HTTP et moteur SQL"
+bibliography: bibliography.bib
 categories:
   - Docker
   - Réseau
-  - Conteneurisation
+  - Isolation
   - Sécurité
-description: "Configurer les drivers de réseau Docker (bridge, host) et assurer la communication sécurisée inter-conteneurs."
+description: "Comprendre les namespaces réseau Linux, paires veth, ponts virtuels, règles DNAT iptables (-p) et le serveur DNS embarqué 127.0.0.11 des réseaux personnalisés."
 ---
 
-L'un des avantages majeurs de la conteneurisation est l'**isolation réseau**. Par défaut, un conteneur vit dans son propre espace de noms réseau (*Network Namespace*) et ne possède aucune exposition vers le monde extérieur ou les autres conteneurs.
+Par défaut, chaque conteneur naît dans son propre **espace de noms réseau** (*Network Namespace*) [@man_namespaces_7; @docker_docs_network] : il possède sa propre boucle locale `lo` (`127.0.0.1`), sa propre table de routage et ses propres ports TCP/UDP. Deux conteneurs Nginx peuvent ainsi écouter tous deux sur leur port `80` interne sur la même machine physique sans jamais entrer en collision !
 
-Pour permettre la communication, Docker fournit des pilotes de réseau (*Network Drivers*) et un système de redirection de ports (*Port Mapping*).
+Mais comment permettre aux utilisateurs légitimes d'atteindre le serveur Web tout en gardant la base de données strictement invisible depuis Internet ?
 
-## 🔌 Le Mapping de Ports (`-p`)
+## 🔌 Publication de Ports (`-p`), `veth` & Piège Pare-Feu
 
-Par défaut, si votre application dans un conteneur écoute sur le port `80`, ce port est totalement inaccessible depuis votre ordinateur hôte.
-
-Pour rendre ce service accessible, il faut créer une passerelle avec l'option `-p` (*publish*) :
+Tant que vous n'utilisez pas l'option `-p` (*publish*), aucun port du conteneur n'est accessible depuis l'extérieur — **même si le `Dockerfile` contient `EXPOSE 80`** (qui n'est qu'une métadonnée documentaire) [@docker_docs_network].
 
 ```bash
-# Syntaxe : -p PORTHÔTE:PORTCONTENEUR
-docker run -d -p 8080:80 --name mon-serveur nginx
+# Dangereux pour un service interne : écoute sur TOUTES les cartes réseau (0.0.0.0)
+docker run -d -p 8080:80 --name vitrine-publique nginx:1.27-alpine
 
+# Recommandé derrière un Reverse Proxy local : écoute UNIQUEMENT sur localhost (127.0.0.1)
+docker run -d -p 127.0.0.1:8080:80 --name api-interne mon-api:1.0.0
 ```
+
+::: {.callout-warning}
+#### Piège critique Linux : `-p 5432:5432` contourne `ufw` !
+
+Lorsque vous publiez un port sans préciser `127.0.0.1:`, Docker injecte une règle **DNAT** dans la chaîne `PREROUTING` / `DOCKER` d'`iptables` (ou `nftables`) [@docker_docs_network]. Or le routage `PREROUTING` s'exécute **avant** les chaînes `INPUT` filtrées par `ufw` ! Publier `-p 5432:5432` sur PostgreSQL ouvre donc souvent votre base de données au monde entier malgré un pare-feu `ufw` actif. **Règle d'or : ne publiez jamais (`-p`) le port d'une base de données.**
+:::
 
 ::: {.callout-note collapse="true"}
-## 🛠️ Que fait Docker en arrière-plan ?
+#### Sous le capot : Câblage virtuel par paire `veth` et switch Linux `bridge`
 
-Lorsque vous exécutez `-p 8080:80` :
+Comment un paquet traverse-t-il la frontière d'un *Network Namespace* ? Le noyau Linux crée un câble Ethernet virtuel à deux extrémités appelé **paire `veth`** (*Virtual Ethernet*) [@docker_docs_network] :
 
-1. Docker configure une règle **iptables** ou démarre un processus léger appelé `docker-proxy`.
-2. Tout le trafic arrivant sur le port `8080` de l'interface réseau de votre ordinateur est intercepté.
-3. Le trafic est redirigé vers l'adresse IP interne du conteneur sur son port `80`.
+1. Une extrémité est placée dans le conteneur où elle apparaît sous le nom `eth0` (ex. `172.18.0.2/16`).
+2. L'autre extrémité (`veth8a3c1f...`) reste dans le *namespace* de l'hôte et est branchée sur un commutateur virtuel Linux (**pont `bridge`**, comme `docker0` ou `br-9f21a4`).
+3. Pour sortir vers Internet, le noyau applique du **Masquerading (SNAT)** afin de traduire l'IP privée `172.18.0.2` en l'adresse IP réelle du serveur hôte.
 :::
 
-### 🧪 Testeur Interactif de Redirection de Ports
-
-Testez l'envoi de requêtes HTTP avec différentes configurations de redirection de ports :
-
-::: {.card-window .mb-4}
-#### Simulateur de Redirection HTTP & Ports {.bi-router}
-
-:::: {.tabs}
-##### Configuration des Ports {.bi-sliders}
-
-Choisissez la règle de port-mapping à simuler :
-[Configuration -p]{.select #port_rule_select options="-p 8080:80 (Standard Web),-p 3000:3000 (Node.js/React),-p 5432:5432 (PostgreSQL),Pas de redirection (Port 80 masqué)" value="-p 8080:80 (Standard Web)"}
-
-##### [Envoyer Requête HTTP (curl)]{.btn .bi-send-fill #btnsendhttp} {.tab-right .no-pane}
-::::
-
-:::: {#port-sim-terminal .terminal}
-#### Console Réseau & Proxy Docker {.bi-terminal}
-::::
-:::
-
-```{ojs}
-//| echo: false
-_portTester = {
-  port_rule_select;
-  btn_send_http;
-
-  const term = aptitek.createTerminal("#port-sim-terminal", { defaultPrompt: false, showCursor: false });
-
-  if (port_rule_select.includes("8080:80")) {
-    term.writeLine("$ curl -I http://localhost:8080", { type: "info" });
-    if (btn_send_http > 0) {
-      term.writeLine("[+] docker-proxy intercepts request on host 0.0.0.0:8080", { type: "muted" });
-      term.writeLine("[+] NAT Forwarding -> Container IP 172.17.0.2:80", { type: "info" });
-      term.writeLine("HTTP/1.1 200 OK\nServer: nginx/1.25.3\nContent-Type: text/html", { type: "success" });
-      term.writeLine("✅ Connexion réussie via le port hôte 8080 !", { type: "success" });
-    } else {
-      term.writeLine("Règle configurée : http://localhost:8080 -> Conteneur:80. Cliquez sur 'Envoyer Requête HTTP'.", { type: "muted" });
-    }
-  } else if (port_rule_select.includes("3000:3000")) {
-    term.writeLine("$ curl -I http://localhost:3000", { type: "info" });
-    if (btn_send_http > 0) {
-      term.writeLine("[+] NAT Forwarding -> Container IP 172.17.0.3:3000", { type: "info" });
-      term.writeLine("HTTP/1.1 200 OK\nX-Powered-By: Express", { type: "success" });
-      term.writeLine("✅ Serveur Node.js joint avec succès !", { type: "success" });
-    } else {
-      term.writeLine("Règle configurée : http://localhost:3000 -> Conteneur:3000.", { type: "muted" });
-    }
-  } else if (port_rule_select.includes("5432:5432")) {
-    term.writeLine("$ psql -h localhost -p 5432 -U postgres", { type: "info" });
-    if (btn_send_http > 0) {
-      term.writeLine("[+] TCP Handshake successful on localhost:5432", { type: "info" });
-      term.writeLine("PostgreSQL 15.4 (Debian) - Connected to container ma-db", { type: "success" });
-    } else {
-      term.writeLine("Règle configurée : Port DB 5432 exposé sur l'hôte.", { type: "muted" });
-    }
-  } else {
-    term.writeLine("$ curl -I http://localhost:8080", { type: "info" });
-    if (btn_send_http > 0) {
-      term.writeLine("curl: (7) Failed to connect to localhost port 8080: Connection refused", { type: "danger" });
-      term.writeLine("❌ ÉCHEC : Aucun port hôte n'a été publié (-p). Le conteneur écoute sur 80 en privé.", { type: "danger" });
-    } else {
-      term.writeLine("Aucune redirection configurée. Testez la connexion pour observer l'échec.", { type: "warning" });
-    }
-  }
-
-  invalidation.then(() => term.destroy());
-}
-```
-
-## 🌐 Les Drivers Réseau Docker
-
-Docker propose plusieurs pilotes réseau préconfigurés adaptés à des besoins d'isolation différents :
+## 🌐 Les 4 Pilotes Réseau Fondamentaux (*Network Drivers*)
 
 ::: {.row gap=3 mb=4}
-:::: {.col span=4}
+:::: {.col span=6}
 ::::: {.card-window}
-#### 3.0.1. Bridge (Par défaut) {.bi-diagram-2}
-Crée un réseau virtuel sous forme de sous-réseau privé (`172.17.0.0/16`).
+#### `bridge` Personnalisé (Standard Production) {.bi-diagram-3}
 
-- **Principe :** Chaque conteneur reçoit une IP interne privée.
-- **Idéal pour :** La majorité des conteneurs s'exécutant sur un même hôte.
+Créé via `docker network create app_net`. Chaque conteneur reçoit une IP privée dédiée **et** bénéficie du **serveur DNS embarqué de Docker (`127.0.0.11`)** qui résout automatiquement les noms des conteneurs voisins !
 :::::
 ::::
 
-:::: {.col span=4}
+:::: {.col span=6}
 ::::: {.card-window}
-#### 3.0.2. Host {.bi-ethernet}
-Supprime l'isolation réseau entre le conteneur et la machine hôte.
+#### `bridge` par Défaut (`docker0` — Héritage) {.bi-diagram-2}
 
-- **Principe :** Le conteneur utilise directement l'adresse IP et la pile réseau de l'hôte.
-- **Idéal pour :** Des performances réseau maximales (pas de surcoût NAT).
-:::::
-::::
-
-:::: {.col span=4}
-::::: {.card-window}
-#### 3.0.3. None {.bi-slash-circle}
-Désactive intégralement toutes les interfaces réseau du conteneur.
-
-- **Principe :** Seule l'interface de boucle locale `loopback (127.0.0.1)` existe.
-- **Idéal pour :** Les traitements ultrasécurisés ou hors-ligne (batchs, calculs isolés).
+Réseau rejoint par défaut lorsqu'aucun `--network` n'est précisé. **Piège majeur :** pour des raisons historiques, le pont `docker0` **désactive la résolution DNS par nom** (seules les IP éphémères `172.17.0.x` répondent).
 :::::
 ::::
 :::
 
-## 📡 Topology & Communication Inter-Conteneurs
+::: {.row gap=3 mb=4}
+:::: {.col span=6}
+::::: {.card-window}
+#### `host` (Zéro Isolation Réseau) {.bi-ethernet}
 
-Visualisez comment le trafic réseau circule entre l'ordinateur hôte et plusieurs conteneurs interconnectés :
+`--network host` supprime le *Network Namespace* : le conteneur partage directement les interfaces et ports physiques de la machine hôte. Utile pour des sondes réseau très haute performance, mais interdit en environnement multi-locataires.
+:::::
+::::
 
-::: {.card-window .mb-4}
-#### Topologie Réseau & Routage Docker {.bi-diagram-3}
+:::: {.col span=6}
+::::: {.card-window}
+#### `none` (Cage Air-Gap Hors-Ligne) {.bi-slash-circle}
 
-:::: {#network-topology-graph .chart-container-md}
+`--network none` ne laisse que la boucle locale `127.0.0.1` sans aucune carte réseau externe. Parfait pour exécuter du code non fiable, compiler un binaire sensible ou traiter un lot de données confidentielles hors-ligne.
+:::::
+::::
+:::
+
+## 🎯 Résolution DNS Automatique (`127.0.0.11`) en Pratique
+
+N'inscrivez **jamais** une adresse IP codée en dur (`172.18.0.3`) dans votre configuration applicative : au prochain redémarrage, les IP seront réattribuées dans un ordre différent ! Créez systématiquement un réseau personnalisé :
+
+```bash
+# 1. Créer un réseau bridge dédié (active le serveur DNS interne 127.0.0.11)
+docker network create backend_net
+
+# 2. Démarrer PostgreSQL sur ce réseau SANS publier (-p) son port 5432
+docker run -d --name ma-db --network backend_net \
+  -e POSTGRES_PASSWORD=dev_only_pass \
+  postgres:16.4-alpine
+
+# 3. Démarrer l'API sur le même réseau : elle contacte simplement l'hôte DNS "ma-db" !
+docker run -d --name webapp --network backend_net \
+  -p 127.0.0.1:8080:80 \
+  -e DATABASE_URL="postgres://postgres:dev_only_pass@ma-db:5432/postgres" \
+  mon-api:1.0.0
+```
+
+## 🧪 Simulateur : Routage de Paquets, NAT `iptables` & DNS `127.0.0.11`
+
+Combinez librement le **pilote réseau** (`docker0` par défaut, `bridge` personnalisé `app_net`, `host`, `none`) et les règles de **publication `-p`**, puis injectez 3 flux réseau (requête DNS interne `webapp → ma-db`, client HTTP externe et scan attaquant sur `:5432`) pour visualiser le verdict exact du noyau :
+
+::: {.card-window}
+#### Simulateur de Topologie Réseau, DNAT & Résolveur 127.0.0.11 {.bi-router}
+
+:::: {#docker-network-sim}
 ::::
 :::
 
 ```{ojs}
-//| echo: false
-_netTopology = {
-  const nodes = [
-    { id: "client", label: "🌐 Client (Navigateur)", shape: "rounded rect", fx: 60, fy: 150 },
-    { id: "host", label: "🖥️ Machine Hôte (Port 8080)", shape: "rounded rect", fx: 250, fy: 150 },
-    { id: "bridge", label: "🌉 Docker Bridge (docker0)", shape: "circle", fx: 430, fy: 150 },
-    { id: "web", label: "📦 Conteneur Web (172.18.0.2:80)", shape: "pill", fx: 610, fy: 80 },
-    { id: "db", label: "📦 Conteneur DB (172.18.0.3:5432)", shape: "pill", fx: 610, fy: 220 }
-  ];
-
-  const links = [
-    { source: "client", target: "host", label: "HTTP :8080" },
-    { source: "host", target: "bridge", label: "docker-proxy / iptables" },
-    { source: "bridge", target: "web", label: "Forward -> :80" },
-    { source: "web", target: "db", label: "DNS interne: 'db_service'" }
-  ];
-
-  aptitek.renderStateMachineGraph("#network-topology-graph", { nodes, links }, {
-    nodeRadius: 26,
-    fontSize: 10,
-    enableZoom: false,
-    enablePan: false,
-    zoomToFit: true,
-    zoomToFitPadding: 25,
-    height: 330
-  });
-}
-```
-
-## 💡 Le Réseau Personnalisé & la Résolution DNS
-
-Dans le réseau `bridge` par défaut, les conteneurs ne peuvent communiquer entre eux que par leur adresse IP. Or, les IP des conteneurs changent à chaque redémarrage !
-
-Pour résoudre ce problème, **créez un réseau personnalisé** (*User-Defined Bridge*) :
-
-```bash
-# 1. Créer un réseau bridge personnalisé
-docker network create mon-reseau
-
-# 2. Lancer la base de données sur ce réseau avec un nom
-docker run -d --name ma-db --network mon-reseau postgres:15
-
-# 3. Lancer l'application web sur le MÊME réseau
-docker run -d --name mon-app --network mon-reseau -p 3000:3000 mon-app-image
-
-```
-
-::: {.callout-success}
-## 🎯 Le DNS Interne Automatique
-Sur un réseau personnalisé, Docker active un **serveur DNS embarqué**. L'application `mon-app` peut se connecter à la base de données simplement en utilisant le nom du conteneur comme hôte : `postgres://ma-db:5432/ma_base`. Plus besoin de hardcoder des IP !
-:::
-
-## 🛠️ Commandes de Gestion Réseau CLI
-
-```bash
-# Lister tous les réseaux Docker existants
-docker network ls
-
-# Créer un nouveau réseau bridge
-docker network create reseau-prod
-
-# Inspecter les conteneurs connectés à un réseau et leurs adresses IP
-docker network inspect reseau-prod
-
-# Connecter un conteneur déjà existant à un réseau
-docker network connect reseau-prod mon-serveur
-
-# Déconnecter un conteneur d'un réseau
-docker network disconnect reseau-prod mon-serveur
-
-# Supprimer un réseau (doit être vide)
-docker network rm reseau-prod
-
+//| output: false
+aptitek.createDockerNetworkPacketSimulator("#docker-network-sim")
 ```

@@ -1,0 +1,102 @@
+---
+title: "Kubernetes : Architecture, Pods, Services & ConfigMaps"
+icon: "bi-diagram-3-fill"
+icon-tone: "orange"
+order: 44.6
+step: "Docker 8/10"
+ring: 5
+prereqs:
+  - docker/reverse-proxy-zerotrust
+adjacent:
+  - id: bigdata/consensus
+    why: "Stockage d'état fortement cohérent du cluster Kubernetes dans etcd via Raft"
+  - id: projets/tp-kubernetes
+    why: "Migration pratique d'une stack multi-tiers vers un cluster local kind/k3d"
+bibliography: bibliography.bib
+categories:
+  - Docker
+  - Kubernetes
+  - Orchestration
+  - Systèmes Distribués
+description: "Comprendre pourquoi franchir le cap de Kubernetes, maîtriser le Control Plane et les Worker Nodes, et traduire une stack Docker Compose en Pods, Deployments, Services, ConfigMaps, PVC et Ingress."
+---
+
+Docker Compose excelle pour orchestrer une pile applicative sur **un unique serveur**. Mais que se passe-t-il le jour où ce serveur subit une panne matérielle, où un pic de trafic exige de répartir **30 instances** sur **5 machines**, ou lorsqu'il faut déployer une nouvelle version à midi sans perdre une seule requête client ?
+
+**Kubernetes (`K8s`)** est le standard industriel open-source (CNCF) conçu pour piloter une flotte de machines comme un seul ordinateur distribué auto-réparateur [@k8s_docs_concepts; @burns_kubernetes_up_and_running].
+
+::: {.callout-tip}
+#### Pratiquer Kubernetes en local : `k3d` / `kind` et `Minikube`
+
+Nul besoin de louer 5 serveurs cloud pour apprendre Kubernetes ! Des outils légers exécutent un véritable cluster conforme CNCF directement **à l'intérieur de conteneurs Docker** sur votre poste :
+
+- **`kind`** (*Kubernetes IN Docker*) et **`k3d`** (distribution légère *K3s* dans Docker) : démarrent un cluster multi-nœuds en moins de 15 secondes avec une empreinte RAM minimale.
+- **`minikube start --driver=docker`** : alternative historique complète intégrant des extensions clés en main (`minikube addons enable ingress`, `minikube dashboard`).
+- Dans tous les cas, vous pilotez le cluster avec le même client universel : **`kubectl`** !
+:::
+
+## 🏛️ Control Plane vs Worker Nodes : Le Cerveau et les Muscles
+
+Un cluster Kubernetes sépare strictement les nœuds de **prise de décision** (*Control Plane*) des nœuds d'**exécution applicative** (*Worker Nodes*) [@k8s_docs_concepts] :
+
+::: {.row gap=4 mb=4}
+:::: {.col span=6}
+::::: {.card}
+#### Control Plane (Le Chef d'Orchestre) [Cerveau]{.concept-badge .tag-primary} {.bi-cpu-fill}
+
+- **`kube-apiserver`** : unique porte d'entrée REST/JSON du cluster (interrogée par `kubectl` et tous les composants internes).
+- **`etcd`** : base clé-valeur distribuée (consensus Raft) sauvegardant l'état complet du cluster.
+- **`kube-scheduler`** : choisit sur quel *Worker Node* placer chaque nouveau Pod selon le CPU/RAM disponibles.
+- **`kube-controller-manager`** : exécute les boucles de contrôle veillant à ce que la réalité corresponde toujours aux manifestes YAML.
+:::::
+::::
+
+:::: {.col span=6}
+::::: {.card}
+#### Worker Nodes (Les Musiciens) [Exécution]{.concept-badge .tag-success} {.bi-hdd-rack}
+
+- **`kubelet`** : agent présent sur chaque machine qui dialogue avec l'API Server et veille à la bonne santé des Pods locaux.
+- **Container Runtime (`containerd` / CRI-O)** : télécharge les images OCI et instancie les conteneurs sous-jacents.
+- **`kube-proxy`** : programme dynamiquement les règles réseau (`iptables` / `IPVS` / `eBPF`) pour acheminer le trafic des *Services* vers les *Pods* sains.
+:::::
+::::
+:::
+
+## 🗿 La « Pierre de Rosette » : De Docker Compose à Kubernetes
+
+Dans Kubernetes, l'unité atomique déployable n'est pas le conteneur isolé, mais le **Pod** : une enveloppe regroupant un conteneur principal (et éventuellement un conteneur *sidecar*) partageant la **même adresse IP** et le même `localhost` [@k8s_docs_workloads].
+
+Voici la correspondance exacte entre vos habitudes **Docker Compose** et les objets natifs **Kubernetes** [@burns_kubernetes_up_and_running; @k8s_docs_workloads; @k8s_docs_services] :
+
+| Concept Docker Compose       | Objet Natif Kubernetes                  | Responsabilité exacte dans le cluster                                                              |
+| :--------------------------- | :-------------------------------------- | :------------------------------------------------------------------------------------------------- |
+| `services.<nom>:`            | **`Deployment`** (+ `ReplicaSet` + `Pod`) | Maintient en vie $N$ copies identiques du Pod et orchestre les mises à jour sans coupure.          |
+| Réseau interne & `ports:`    | **`Service`** (`ClusterIP` / `NodePort` / `LoadBalancer`) | Fournit une IP virtuelle fixe et un nom DNS stable devant des Pods éphémères sélectionnés par **Labels**. |
+| Variables `.env` publiques   | **`ConfigMap`**                         | Découple la configuration non sensible (`LOG_LEVEL`, `DB_HOST`) de l'image OCI.                    |
+| Fichiers `secrets:`          | **`Secret`**                            | Injecte mots de passe et certificats TLS en variables ou volumes `tmpfs` (à chiffrer au repos).    |
+| `volumes:` nommés            | **`PersistentVolumeClaim` (`PVC`)**     | Réclame dynamiquement un volume disque durable auprès d'une `StorageClass`.                        |
+| Reverse Proxy `Caddy`        | **`Ingress`** (+ *Ingress Controller*)  | Route le trafic HTTP/HTTPS externe par nom d'hôte et chemin (`/`, `/api`) vers les Services internes. |
+
+::: {.callout-warning}
+#### Le piège classique Frontend SPA (React/Vue) vs Backend dans Kubernetes !
+
+Sur un serveur rendu côté serveur (**SSR** : Django, PHP, Next.js Server), c'est le **Pod Frontend** qui appelle l'API : il peut donc contacter `http://api-svc:8080` via le DNS interne du cluster (*CoreDNS*).
+
+En revanche, avec une **SPA** (React, Vue, Svelte statique), le code `fetch(...)` s'exécute **dans le navigateur de l'internaute**, à l'extérieur du cluster ! Le navigateur est incapable de résoudre `http://api-svc:8080` (`ERR_NAME_NOT_RESOLVED`). La solution propre consiste à exposer un **Ingress** unique qui route `/` vers `front-svc` et `/api` vers `api-svc` sur le même domaine public [@k8s_docs_services].
+:::
+
+## 🧪 Simulateur : Pierre de Rosette Compose ↔ K8s, Label Selectors & Piège SPA
+
+Parcourez les **5 traductions YAML côte à côte**, puis testez en bas du simulateur l'effet d'une erreur de **Label Selector** (`0 Endpoint` → `503`) et la résolution du **piège DNS navigateur SPA via Ingress** :
+
+::: {.card-window}
+#### Traducteur Interactif Compose ↔ Kubernetes & Testeur de Routage {.bi-translate}
+
+:::: {#k8s-rosetta-sim}
+::::
+:::
+
+```{ojs}
+//| output: false
+aptitek.createK8sRosettaArchitectureSimulator("#k8s-rosetta-sim")
+```

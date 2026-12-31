@@ -1,5 +1,6 @@
 [tools]
 "aqua:quarto-dev/quarto-cli" = "latest"
-"github:aptitek/garde-fou" = "latest"
+"github:aptitek/garde-fou" = "0.5.3"
 "github:aptitek/netyapi" = "0.4.1"
+"npm:@playwright/test" = "1.65.2"
 task = "latest"

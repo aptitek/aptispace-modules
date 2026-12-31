@@ -10,7 +10,7 @@ prereqs:
 adjacent:
   - id: informatique/systeme-licences-et-pilotes
     why: "Choix d'une distribution libre et pilotes invités VirtualBox"
-  - id: docker/cycle
+  - id: docker/conteneurs
     why: "Comparaison architecturale directe entre Hyperviseur/VM et Conteneur"
 bibliography: bibliography.bib
 categories:

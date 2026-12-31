@@ -18,6 +18,11 @@ tasks:
     cmds:
       - quarto preview --port 6767
 
+  test:e2e:
+    desc: Run Playwright E2E tests on interactive simulations
+    cmds:
+      - playwright test
+
   clean:
     desc: Remove build artifacts
     cmds:

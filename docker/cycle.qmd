@@ -1,252 +1,135 @@
 ---
-title: "Cycle de Vie & Architecture"
+title: "Cycle de Vie, Inspection & Enquête « Le Cluedocker »"
 icon: "bi-arrow-clockwise"
 icon-tone: "orange"
-order: 39
-step: "Docker 1/7"
+order: 40
+step: "Docker 2/10"
 ring: 3
 prereqs:
-  - linux/architecture-gnu-linux-posix
-  - linux/anatomie-filiation-etats-processus
+  - docker/conteneurs
+  - linux/signaux-posix-controle-taches
+  - linux/flux-standard-redirections-pipes
 adjacent:
-  - id: linux/parcours-et-graphe-progression
-    why: "Prolongement naturel du parcours Linux vers la conteneurisation"
-  - id: linux/atelier-virtualisation-installation
-    why: "Comparaison architecturale directe entre Hyperviseur/VM et Conteneur"
+  - id: linux/terminal-console-tty-shell
+    why: "Allocation d'un pseudo-terminal interactif PTY lors d'un docker exec -it"
+  - id: linux/observabilite-journaux-et-audit
+    why: "Corrélation des journaux stdout/stderr et diagnostic méthodique des pannes"
+  - id: linux/methodologie-troubleshooting-llm
+    why: "Démarche d'hypothèses et d'instrumentation appliquée aux conteneurs en crash"
+bibliography: bibliography.bib
 categories:
   - Docker
   - Conteneurisation
-  - Architecture Logicielle
   - Cycle de Vie
-description: "Comprendre l'architecture daemon-client Docker et maîtriser les états de transition des conteneurs."
+  - "Bash & CLI"
+description: "Piloter les transitions d'état d'un conteneur, interpréter les signaux POSIX et codes de sortie (0, 1, 137, 143), et diagnostiquer 6 pannes réelles dans l'enquête Le Cluedocker."
 ---
 
-Un conteneur Docker n'est pas un serveur permanent : c'est un **environnement éphémère** conçu pour exécuter une tâche ou un service spécifique, puis s'arrêter proprement une fois sa mission accomplie.
+Un conteneur n'est **pas un serveur permanent** que l'on patche à la main pendant des années : c'est un **processus éphémère** qui vit exactement aussi longtemps que sa commande principale (**PID 1**). Dès que le processus `PID 1` s'arrête — qu'il ait terminé sa tâche avec succès ou qu'il ait planté — le conteneur entier bascule immédiatement à l'état arrêté (*Exited*) [@docker_docs_engine].
 
-Maîtriser le cycle de vie d'un conteneur et ses commandes CLI associées est la première étape indispensable avant d'aborder l'automatisation et l'orchestration.
+## 🔄 États du Conteneur, Signaux POSIX & Codes de Sortie
 
-## 🔄 Les États du Conteneur
+Chaque commande de gestion du cycle de vie (`create`, `start`, `pause`, `stop`, `kill`, `rm`) pilote une transition précise sur l'arbre de processus isolé par le noyau :
 
-Au cours de son existence, un conteneur passe par plusieurs états distincts pilotés par le Docker Daemon :
+| État Docker           | Déclencheur CLI                      | Mécanisme Noyau Linux sous-jacent                                                                 |
+| :-------------------- | :----------------------------------- | :------------------------------------------------------------------------------------------------ |
+| **`Created`**         | `docker create`                      | Espace disque et configuration réservés, mais aucun processus Linux n'est encore exécuté.         |
+| **`Running` (`Up`)**  | `docker start` / `docker run`        | `runc` lance le processus **PID 1** dans ses *namespaces* et *cgroups* [@oci_runtime_spec].       |
+| **`Paused`**          | `docker pause` / `unpause`           | Gel instantané de l'ordonnancement via le contrôleur `cgroup freezer` (sans libérer la RAM).      |
+| **`Exited (code)`**   | Fin du PID 1 / `stop` / `kill`       | Le processus PID 1 est mort ; sa couche de fichiers reste toutefois présente sur le disque.       |
+| **`Removed`**         | `docker rm` / flag `--rm`            | Destruction définitive des métadonnées et de la couche de fichiers temporaire du conteneur.       |
 
-::: {.card-window .mb-4}
-#### Machine à États du Cycle de Vie Docker {.bi-diagram-3}
+::: {.callout-important}
+#### Lire un code de sortie `Exited (N)` comme un détective système
 
-:::: {#lifecycle-graph .chart-container-md}
-::::
+Lorsque `docker ps -a` affiche `Exited (N)`, l'entier `N` révèle immédiatement la cause de l'arrêt [@rice_container_security] :
+
+- **`Exited (0)`** : arrêt volontaire et propre du programme (`PID 1` arrivé en fin de script — fréquent si vous avez lancé votre serveur en arrière-plan avec `&` !).
+- **`Exited (1)`** (ou code métier tel que **`42`**) : erreur applicative explicite (fichier introuvable, permission refusée, variable d'environnement manquante, échec sous `set -e`).
+- **`Exited (126)` / `(127)`** : binaire d'entrée non exécutable (`chmod +x` oublié) ou introuvable dans `$PATH`.
+- **`Exited (143)`** (`128 + 15`) : arrêt gracieux suite à **`SIGTERM`** (`docker stop` accorde 10 secondes au PID 1 pour fermer ses connexions propres).
+- **`Exited (137)`** (`128 + 9`) : exécution sommaire par **`SIGKILL`** (`docker kill`, délai de 10 s dépassé après `docker stop`, ou **OOM Killer** du noyau Linux si `State.OOMKilled` vaut `true` !).
 :::
 
-```{ojs}
-//| echo: false
-_lifecycleGraph = {
-  const nodes = [
-    { id: "created", label: "📦 Created", shape: "rounded rect", fx: 70, fy: 160 },
-    { id: "running", label: "▶️ Running", shape: "rounded rect", fx: 250, fy: 80 },
-    { id: "paused", label: "⏸️ Paused", shape: "rounded rect", fx: 430, fy: 80 },
-    { id: "stopped", label: "⏹️ Stopped", shape: "rounded rect", fx: 250, fy: 240 },
-    { id: "deleted", label: "🗑️ Removed", shape: "pill", fx: 430, fy: 240 }
-  ];
+## 🛠️ Commandes Essentielles du Quotidien
 
-  const links = [
-    { source: "created", target: "running", label: "docker start" },
-    { source: "running", target: "paused", label: "docker pause" },
-    { source: "paused", target: "running", label: "docker unpause" },
-    { source: "running", target: "stopped", label: "docker stop / kill" },
-    { source: "stopped", target: "running", label: "docker restart" },
-    { source: "stopped", target: "deleted", label: "docker rm" }
-  ];
+```bash
+# 1. Lancer Nginx en arrière-plan (-d), port hôte 127.0.0.1:8080 -> conteneur 80
+docker run -d -p 127.0.0.1:8080:80 --name vitrine nginx:1.27-alpine
 
-  aptitek.renderStateMachineGraph("#lifecycle-graph", { nodes, links }, {
-    nodeRadius: 26,
-    fontSize: 10,
-    enableZoom: false,
-    enablePan: false,
-    zoomToFit: true,
-    zoomToFitPadding: 25,
-    height: 320
-  });
-}
+# 2. Lister les conteneurs actifs, ou TOUS les conteneurs (-a inclut les Exited)
+docker ps
+docker ps -a
+
+# 3. Arrêter proprement (SIGTERM -> 10s -> SIGKILL) puis supprimer le conteneur
+docker stop vitrine
+docker rm vitrine
+
+# 4. Lancer un shell jetable (--rm supprime automatiquement le conteneur dès exit)
+docker run --rm -it alpine:3.20 sh
 ```
 
 ::: {.callout-note collapse="true"}
-## 🔍 Définition des 5 états principaux
+#### Pourquoi un conteneur arrêté bloque-t-il `docker rmi` ?
 
-1. **Created (Créé) :** Le conteneur a été instancié (`docker create`) mais son processus principal n'a pas encore démarré.
-2. **Running (En cours d'exécution) :** Le processus principal (PID 1) tourne activement dans le conteneur.
-3. **Paused (En pause) :** Les processus du conteneur sont suspendus en mémoire via les cgroups Linux.
-4. **Stopped / Exited (Arrêté) :** Le processus s'est terminé (succès code 0 ou erreur) ou a été stoppé (`docker stop`). Les données restent sur le disque tant que le conteneur n'est pas supprimé.
-5. **Removed (Supprimé) :** Le conteneur et sa couche de fichiers temporaires ont été effacés (`docker rm`).
+Un conteneur à l'état `Exited` conserve sa couche d'écriture au-dessus des couches en lecture seule de son image d'origine. Tant que ce conteneur existe dans `docker ps -a`, Docker refuse de supprimer l'image (`docker rmi`) pour préserver l'intégrité des couches. Supprimez d'abord le conteneur arrêté (`docker rm <nom>`), puis l'image (`docker rmi <image>`), ou nettoyez les images orphelines (*dangling*) via `docker image prune`.
 :::
 
-## 🧪 Playground Interactif : Console de Commandes CLI
+## 🔎 La Triade d'Investigation : `logs`, `inspect`, `exec`
 
-Expérimentez l'exécution des commandes en sélectionnant l'action à réaliser sur le conteneur virtuel `mon-serveur` :
-
-::: {.card-window .mb-4}
-#### Console Interactive CLI Docker {.bi-terminal}
-
-:::: {.tabs}
-##### Commandes CLI {.bi-sliders}
-
-Choisissez une commande à exécuter :
-[Action à exécuter]{.select #cli_cmd_select options="docker run -d -p 8080:80 --name mon-serveur nginx,docker ps,docker exec -it mon-serveur nginx -v,docker stop mon-serveur,docker rm mon-serveur" value="docker run -d -p 8080:80 --name mon-serveur nginx"}
-
-##### [Exécuter]{.btn .bi-play-fill #btnexeccli} {.tab-right .no-pane}
-::::
-
-:::: {#cli-playground-terminal .terminal}
-#### Résultat du Terminal Docker {.bi-terminal}
-::::
-:::
-
-```{ojs}
-//| echo: false
-_cliPlayground = {
-  cli_cmd_select;
-  btn_exec_cli;
-
-  const term = aptitek.createTerminal("#cli-playground-terminal", { defaultPrompt: false, showCursor: false });
-
-  if (cli_cmd_select.includes("run")) {
-    term.writeLine("$ " + cli_cmd_select, { type: "info" });
-    term.writeLine("8a7f92e31b40285a9c0182419f02c9a1b02...", { type: "success" });
-    term.writeLine("✅ Conteneur 'mon-serveur' (Nginx) démarré en arrière-plan sur http://localhost:8080", { type: "success" });
-    term.writeLine("Statut: RUNNING (PID 1: nginx: master process)", { type: "muted" });
-  } else if (cli_cmd_select.includes("ps")) {
-    term.writeLine("$ " + cli_cmd_select, { type: "info" });
-    term.writeLine("CONTAINER ID   IMAGE   COMMAND                  CREATED         STATUS         PORTS                  NAMES", { type: "muted" });
-    term.writeLine("8a7f92e31b40   nginx   \"/docker-entrypoint.…\"   12 seconds ago  Up 11 seconds  0.0.0.0:8080->80/tcp   mon-serveur", { type: "success" });
-  } else if (cli_cmd_select.includes("exec")) {
-    term.writeLine("$ " + cli_cmd_select, { type: "info" });
-    term.writeLine("nginx version: nginx/1.25.3 (Ubuntu)", { type: "success" });
-    term.writeLine("Commande exécutée à l'intérieur du conteneur en cours d'exécution.", { type: "muted" });
-  } else if (cli_cmd_select.includes("stop")) {
-    term.writeLine("$ " + cli_cmd_select, { type: "info" });
-    term.writeLine("Sending SIGTERM signal to PID 1...", { type: "warning" });
-    term.writeLine("mon-serveur", { type: "success" });
-    term.writeLine("Statut: STOPPED / EXITED (Code 0)", { type: "muted" });
-  } else if (cli_cmd_select.includes("rm")) {
-    term.writeLine("$ " + cli_cmd_select, { type: "info" });
-    term.writeLine("mon-serveur", { type: "success" });
-    term.writeLine("✅ Conteneur et sa couche Read-Write temporaire supprimés.", { type: "danger" });
-  }
-
-  invalidation.then(() => term.destroy());
-}
-```
-
-## 🛠️ Commandes Fondamentales du Cycle de Vie
-
-### 4.1. Démarrer un Conteneur (`docker run`)
-
-La commande `docker run` combine en réalité deux actions : `docker create` puis `docker start`.
-
-```bash
-# Lancer un serveur Web Nginx en arrière-plan (-d) avec un nom personnalisé
-docker run -d -p 8080:80 --name mon-serveur nginx
-
-```
-
-::: {.callout-tip}
-
-- **`-d` (*Detached*) :** Exécute le conteneur en arrière-plan et libère immédiatement votre terminal.
-- **`-p 8080:80` :** Mappe le port `8080` de votre ordinateur (l'hôte) vers le port `80` interne du conteneur.
-- **`--name` :** Attribue un nom lisible au lieu de laisser Docker générer un nom aléatoire.
-:::
-
-### 4.2. Observer les Conteneurs (`docker ps`)
-
-```bash
-# Lister uniquement les conteneurs ACTIFS (état Running)
-docker ps
-
-# Lister TOUS les conteneurs (actifs, arrêtés et échoués)
-docker ps -a
-
-```
-
-### 4.3. Arrêter et Supprimer (`docker stop` & `docker rm`)
-
-```bash
-# Arrêt propre (envoie un signal SIGTERM puis SIGKILL après 10s)
-docker stop mon-serveur
-
-# Arrêt brut et immédiat (SIGKILL)
-docker kill mon-serveur
-
-# Supprimer un conteneur arrêté
-docker rm mon-serveur
-
-# Forcer l'arrêt ET la suppression en une seule commande
-docker rm -f mon-serveur
-
-```
-
-## 🔎 Inspection et Diagnostic
-
-Lorsqu'un conteneur ne se comporte pas comme prévu, vous passerez la majorité de votre temps avec ces trois outils d'inspection :
+Face à un conteneur récalcitrant, ne devinez jamais : appliquez toujours cet ordre méthodique d'instrumentation [@docker_docs_engine] :
 
 ::: {.row gap=3 mb=4}
 :::: {.col span=4}
 ::::: {.card-window}
-#### 📜 1. Consulter les Logs {.bi-journal-text}
-Récupère les sorties standards (`stdout` / `stderr`) émises par l'application :
+#### Lire les Journaux (`docker logs`) {.bi-journal-text}
+
+Capture tout ce que le PID 1 a écrit sur `stdout` (`fd 1`) et `stderr` (`fd 2`), **même si le conteneur a déjà crashé** :
 
 ```bash
-docker logs mon-serveur
-# Suivre en direct (-f)
-docker logs -f mon-serveur
-
+docker logs --tail 50 vitrine
+docker logs -f vitrine
 ```
 :::::
 ::::
 
 :::: {.col span=4}
 ::::: {.card-window}
-#### 💻 2. Entrer dans le Conteneur {.bi-terminal-fill}
-Ouvre un terminal interactif à l'intérieur du conteneur en cours d'exécution :
+#### Autopsier l'État (`docker inspect`) {.bi-search}
+
+Extrait la fiche médico-légale JSON complète du conteneur (`ExitCode`, `OOMKilled`, `User`, `Env`, `Mounts`, adresse IP) :
 
 ```bash
-# -it : Terminal interactif
-docker exec -it mon-serveur bash
-
+docker inspect vitrine
 ```
 :::::
 ::::
 
 :::: {.col span=4}
 ::::: {.card-window}
-#### 🔍 3. Inspecter la Config {.bi-search}
-Affiche toutes les métadonnées JSON (IP, volumes montés, variables d'environnement) :
+#### Entrer à Chaud (`docker exec`) {.bi-terminal-fill}
+
+Injecte un second processus interactif (`-i` garde `stdin` ouvert, `-t` alloue un pseudo-terminal PTY) dans un conteneur **en cours d'exécution** :
 
 ```bash
-docker inspect mon-serveur
-
+docker exec -it vitrine sh
 ```
 :::::
 ::::
 :::
 
-## 🧹 Gestion et Nettoyage des Images
+## 🕵️ Simulateur : Bureau d'Enquête Forensique « Le Cluedocker »
 
-Au fur et à mesure des builds et des téléchargements, les images occupent un espace disque considérable. Il est indispensable de savoir faire le ménage.
+Six conteneurs viennent de tomber en rade en pré-production (`agent-dormant`, `faux-depart`, `glouton`, `perfectionniste`, `sans-papier` et `traitre`). Sélectionnez chaque suspect, interrogez-le à l'aide de **`docker ps -a`**, **`docker logs`**, **`docker inspect`** et **`docker exec`**, puis identifiez sa **cause racine exacte** pour boucler les 6 dossiers :
 
-```bash
-# Lister toutes les images présentes localement
-docker images
+::: {.card-window}
+#### Enquête Forensique « Le Cluedocker » — 6 Conteneurs Suspects {.bi-shield-exclamation}
 
-# Télécharger une image depuis Docker Hub sans la lancer
-docker pull nginx:latest
-
-# Supprimer une image spécifique (par nom ou Image ID)
-docker rmi nginx
-
-# Purger toutes les images orphelines (dangling) non utilisées
-docker image prune
-
-```
-
-::: {.callout-warning}
-## ⚠️ Dépendance image-conteneur
-Docker refusera de supprimer une image (`docker rmi`) si au moins un conteneur (même arrêté) fait référence à cette image. Vous devez toujours supprimer les conteneurs arrêtés (`docker rm`) avant d'effacer leurs images.
+:::: {#cluedocker-sim}
+::::
 :::
+
+```{ojs}
+//| output: false
+aptitek.createCluedockerForensicsSimulator("#cluedocker-sim")
+```

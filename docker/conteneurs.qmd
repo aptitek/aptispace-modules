@@ -1,328 +1,139 @@
 ---
-title: "Gestion des Conteneurs"
+title: "Fondations de la Conteneurisation & Architecture OCI"
 icon: "bi-box-seam"
 icon-tone: "orange"
-order: 40
-step: "Docker 2/7"
+order: 39
+step: "Docker 1/10"
 ring: 3
 prereqs:
-  - docker/cycle
-  - linux/signaux-posix-controle-taches
+  - linux/architecture-gnu-linux-posix
+  - linux/anatomie-filiation-etats-processus
 adjacent:
-  - id: linux/architecture-gnu-linux-posix
-    why: "Appels système Linux namespaces et cgroups d'isolation"
-  - id: linux/terminal-console-tty-shell
-    why: "Allocation d'un pseudo-terminal interactif avec docker exec -it"
-  - id: linux/flux-standard-redirections-pipes
-    why: "Collecte des journaux conteneurs via stdout (fd 1) et stderr (fd 2)"
+  - id: linux/parcours-et-graphe-progression
+    why: "Prolongement naturel du parcours GNU/Linux vers la conteneurisation"
+  - id: linux/atelier-virtualisation-installation
+    why: "Comparaison architecturale directe entre Hyperviseur/VM et Conteneur"
   - id: linux/administration-comptes-et-sudo
-    why: "Impact sécurité de l'appartenance au groupe docker vs sudo"
-  - id: linux/anatomie-filiation-etats-processus
-    why: "Un conteneur n'est qu'un arbre de processus isolé (PID 1 du namespace)"
+    why: "Impact sécurité du socket dockerd root face au mode Rootless (UserNS)"
   - id: llm/mcp
     why: "Exécution confinée des serveurs MCP et outils d'agents en conteneurs"
   - id: bigdata/mapreduce
-    why: "Allocation de conteneurs de calcul isolés sur un cluster YARN"
+    why: "Allocation de conteneurs de calcul isolés par cgroups sur un cluster"
+bibliography: bibliography.bib
 categories:
   - Docker
   - Conteneurisation
   - Isolation
   - DevOps
-description: "Découvrir les principes de la conteneurisation, exécuter et inspecter des conteneurs isolés."
+description: "Comprendre pourquoi la conteneurisation élimine l'enfer des dépendances, distinguer VM et isolation noyau Linux (namespaces, cgroups v2), et décortiquer la chaîne OCI."
 ---
 
-Avant l'arrivée de la conteneurisation, le déploiement d'applications était régulièrement confronté au célèbre **"enfer des dépendances"** (*Dependency Hell*). Une application fonctionnait parfaitement sur la machine d'un développeur, mais tombait en panne en production à cause d'une différence mineure de version de bibliothèque ou de configuration du système d'exploitation.
+Avant la généralisation des conteneurs, livrer une application ressemblait souvent à une loterie connue sous le nom d'**enfer des dépendances** (*Dependency Hell*) : un service fonctionnait à merveille sur le poste du développeur (Python 3.12, `libssl 3.3`, variables locales), puis s'effondrait dès sa mise en production sur un serveur doté de bibliothèques légèrement différentes [@docker_docs_engine; @rice_container_security].
 
-La conteneurisation apporte une réponse élégante et universelle : empaqueter l'application avec **exactement** les dépendances dont elle a besoin pour s'exécuter de manière identique sur n'importe quelle machine.
+La conteneurisation résout ce problème à la racine : au lieu de livrer uniquement du code source en espérant que le serveur cible lui ressemble, on empaquette **l'application avec l'intégralité de son espace utilisateur** (binaires, bibliothèques C, fichiers de configuration) dans une unité standardisée capable de tourner à l'identique sur n'importe quel noyau Linux [@oci_image_spec].
 
-## 📦 Virtualisation vs Conteneurisation
+## 📦 Machine Virtuelle vs Conteneur : L'Illusion du Noyau
 
-Pour comprendre l'intérêt d'un conteneur, il faut le comparer à une **machine virtuelle (VM)** classique.
+Un **conteneur n'est pas une mini-machine virtuelle**. Du point de vue du noyau Linux, un conteneur n'est rien d'autre qu'un **processus ordinaire** auquel le noyau applique deux mécanismes d'isolation matérielle et logicielle [@rice_container_security; @man_namespaces_7; @man_cgroups_7] :
 
-*   **Machine Virtuelle (VM) :** Émule un ordinateur complet au niveau matériel. Chaque VM embarque son propre **Système d'Exploitation invité (Guest OS)** complet avec son propre noyau. Résultat : une empreinte lourde (plusieurs Gigaoctets), une consommation mémoire élevée et un démarrage qui prend plusieurs dizaines de secondes.
-*   **Conteneur Docker :** Partage le **noyau (Kernel)** du système d'exploitation hôte. Il n'embarque que l'application et ses bibliothèques strictes. Résultat : une empreinte ultra-légère (quelques Mégaoctets), un démarrage quasi instantané et une isolation logicielle parfaite.
+::: {.row gap=4 mb=4}
+:::: {.col span=6}
+::::: {.card}
+#### Machine Virtuelle (VM) [Matériel Émulé]{.concept-badge .tag-warning} {.bi-pc-display}
+
+Un **hyperviseur** (KVM/QEMU, VirtualBox, VMware) émule un ordinateur complet (processeur, BIOS/UEFI, contrôleur disque, carte réseau) pour chaque machine invitée :
+
+- Chaque VM démarre son propre **noyau complet** (*Guest OS Kernel*) et ses dizaines de démons système.
+- **Coût :** plusieurs gigaoctets de RAM et de disque par instance, démarrage en **20 à 60 secondes**.
+- **Atout :** isolation matérielle forte permettant d'exécuter un noyau Windows ou BSD sur un hôte Linux.
+:::::
+::::
+
+:::: {.col span=6}
+::::: {.card}
+#### Conteneur OCI / Docker [Noyau Partagé]{.concept-badge .tag-success} {.bi-box-seam}
+
+Tous les conteneurs partagent directement le **noyau Linux de la machine hôte** sans aucune couche d'émulation matérielle [@docker_docs_engine] :
+
+- **`namespaces` (Visibilité)** : cloisonnent ce que le processus a le droit de *voir* (son propre `PID 1`, sa carte réseau virtuelle, sa racine `/`, son nom d'hôte) [@man_namespaces_7].
+- **`cgroups v2` (Quotas)** : plafonnent ce que le processus a le droit de *consommer* (RAM maximale, parts de CPU, I/O disque) [@man_cgroups_7].
+- **Gain :** quelques mégaoctets d'empreinte et un démarrage en **quelques dixièmes de seconde**.
+:::::
+::::
+:::
 
 ::: {.callout-note collapse="true"}
-## 💡 L'analogie immobilière
+#### Pour aller plus loin : Les 6 Namespaces Linux, `seccomp-BPF` et le Mode Rootless
 
-- Une **Machine Virtuelle** est comparable à une **maison individuelle** : totalement autonome avec ses propres fondations, sa toiture et sa plomberie. Elle offre une isolation absolue mais coûte cher en terrain et en ressources.
-- Un **Conteneur** est comparable à un **appartement dans un immeuble** : il possède son espace privé séparé et sécurisé, tout en partageant la structure globale (fondations, réseaux, arrivées d'eau) de l'immeuble hôte.
+Lorsqu'un conteneur démarre, le runtime bas niveau (`runc`) invoque l'appel système Linux `clone()` ou `unshare()` avec une combinaison de drapeaux d'isolation [@man_namespaces_7; @oci_runtime_spec] :
+
+1. **`pid` (`CLONE_NEWPID`)** : le processus principal devient **PID 1** dans sa bulle et ne voit aucun processus de l'hôte (alors que l'hôte le voit sous un PID classique comme `18420`).
+2. **`net` (`CLONE_NEWNET`)** : pile réseau privée (interfaces `lo` et `eth0` dédiées, table de routage et ports indépendants).
+3. **`mnt` (`CLONE_NEWNS`)** : table de points de montage isolée, couplée à `pivot_root()` pour enfermer le conteneur dans son système de fichiers racine.
+4. **`uts` (`CLONE_NEWUTS`)** : nom de machine (`hostname`) propre au conteneur.
+5. **`ipc` (`CLONE_NEWIPC`)** : segments de mémoire partagée POSIX isolés.
+6. **`user` (`CLONE_NEWUSER`)** : fait correspondre l'utilisateur `root` (`UID 0`) à l'intérieur du conteneur à un compte ordinaire sans privilège (`UID 165536`) sur l'hôte (**mode Rootless**). Couplé à un filtre **`seccomp-BPF`** (qui bloque plus de 40 appels système dangereux comme `reboot` ou `kexec_load`) et au retrait des *Linux Capabilities* (`CAP_SYS_ADMIN`), il limite drastiquement tout risque d'évasion [@rice_container_security].
 :::
 
-### 2.1. Comparatif de l'Empilement des Couches Système
+## 🏗️ Architecture Client-Serveur & Chaîne Standardisée OCI
 
-Observez comment les couches d'architecture s'empilent dans une VM face à un Conteneur :
-
-::: {.card-window .mb-4}
-#### Visualiseur d'Architecture Système {.bi-layers-half}
-
-:::: {.tabs .arch-compare-tabset}
-##### Machine Virtuelle (VM) {.bi-pc-display}
-Chaque application tourne au-dessus de son propre OS invité complet et d'un hyperviseur.
-
-##### Conteneur Docker {.bi-box-seam}
-Tous les conteneurs s'exécutent en espace utilisateur directement au-dessus du Docker Engine et du Noyau Hôte partagé.
-::::
-
-:::: {#arch-stack-graph .chart-container-md}
-::::
-:::
-
-```{ojs}
-//| echo: false
-mutable archView = "vm"
-
-_archWatcher = {
-  const w = createTabsetWatcher(
-    ".arch-compare-tabset",
-    { "Machine Virtuelle (VM)": "vm", "Conteneur Docker": "container" },
-    (val) => { mutable archView = val; }
-  );
-  invalidation.then(() => w.destroy());
-  return null;
-}
-
-_archStackRender = {
-  const nodesVM = [
-    { id: "hardware", label: "💻 Matériel Physique (CPU/RAM)", shape: "rounded rect", fx: 300, fy: 320 },
-    { id: "hostos", label: "🐧 Host OS (Kernel)", shape: "rounded rect", fx: 300, fy: 250 },
-    { id: "hyper", label: "⚡ Hyperviseur (Type 2)", shape: "rounded rect", fx: 300, fy: 180 },
-    { id: "guestos1", label: "📀 Guest OS A (Lourd)", shape: "pill", fx: 150, fy: 110 },
-    { id: "guestos2", label: "📀 Guest OS B (Lourd)", shape: "pill", fx: 450, fy: 110 },
-    { id: "app1", label: "📦 App A (Bin/Libs)", shape: "circle", fx: 150, fy: 40 },
-    { id: "app2", label: "📦 App B (Bin/Libs)", shape: "circle", fx: 450, fy: 40 }
-  ];
-
-  const linksVM = [
-    { source: "hardware", target: "hostos", label: "" },
-    { source: "hostos", target: "hyper", label: "" },
-    { source: "hyper", target: "guestos1", label: "Émulation RAM/CPU" },
-    { source: "hyper", target: "guestos2", label: "Émulation RAM/CPU" },
-    { source: "guestos1", target: "app1", label: "" },
-    { source: "guestos2", target: "app2", label: "" }
-  ];
-
-  const nodesDocker = [
-    { id: "hardware", label: "💻 Matériel Physique (CPU/RAM)", shape: "rounded rect", fx: 300, fy: 320 },
-    { id: "hostos", label: "🐧 Host OS (Noyau Partagé)", shape: "rounded rect", fx: 300, fy: 230 },
-    { id: "engine", label: "🐳 Docker Engine (dockerd)", shape: "rounded rect", fx: 300, fy: 140 },
-    { id: "c1", label: "🚀 Conteneur A (App+Libs)", shape: "pill", fx: 120, fy: 50 },
-    { id: "c2", label: "🚀 Conteneur B (App+Libs)", shape: "pill", fx: 300, fy: 50 },
-    { id: "c3", label: "🚀 Conteneur C (App+Libs)", shape: "pill", fx: 480, fy: 50 }
-  ];
-
-  const linksDocker = [
-    { source: "hardware", target: "hostos", label: "" },
-    { source: "hostos", target: "engine", label: "cgroups & namespaces" },
-    { source: "engine", target: "c1", label: "Isolation Processus" },
-    { source: "engine", target: "c2", label: "Isolation Processus" },
-    { source: "engine", target: "c3", label: "Isolation Processus" }
-  ];
-
-  const targetNodes = archView === "vm" ? nodesVM : nodesDocker;
-  const targetLinks = archView === "vm" ? linksVM : linksDocker;
-
-  aptitek.renderStateMachineGraph("#arch-stack-graph", { nodes: targetNodes, links: targetLinks }, {
-    nodeRadius: 24,
-    fontSize: 9,
-    enableZoom: false,
-    enablePan: false,
-    zoomToFit: true,
-    zoomToFitPadding: 20,
-    height: 350
-  });
-}
-```
-
-### 2.2. Comparatif des Ressources Consommées
-
-Visualisez la différence d'empreinte entre une architecture basée sur des machines virtuelles et des conteneurs Docker :
-
-::: {.card-window .mb-4}
-#### Comparateur de Ressources (VM vs Conteneur) {.bi-bar-chart-line}
-
-:::: {.tabs .vm-container-tabset}
-##### Mémoire RAM {.bi-memory}
-Empreinte mémoire vive moyenne consommée par instance.
-
-##### Espace Disque {.bi-hdd}
-Taille moyenne requise sur le stockage pour démarrer l'environnement.
-
-##### Démarrage {.bi-stopwatch}
-Temps d'initialisation moyen avant que le service soit prêt à recevoir du trafic.
-::::
-
-:::: {#vm-vs-container-chart .chart-container-md}
-::::
-:::
-
-```{ojs}
-//| echo: false
-mutable metricType = "ram"
-
-_chartWatcher = {
-  const w = createTabsetWatcher(
-    ".vm-container-tabset",
-    { "Mémoire RAM": "ram", "Espace Disque": "disk", "Démarrage": "startup" },
-    (val) => { mutable metricType = val; }
-  );
-  invalidation.then(() => w.destroy());
-  return null;
-}
-
-_chartRender = {
-  const dataMap = {
-    ram: {
-      categories: ["App Node.js", "Base SQL", "Serveur Web"],
-      vm: [1024, 2048, 512],
-      container: [80, 150, 25]
-    },
-    disk: {
-      categories: ["App Node.js", "Base SQL", "Serveur Web"],
-      vm: [15000, 25000, 10000],
-      container: [180, 350, 40]
-    },
-    startup: {
-      categories: ["App Node.js", "Base SQL", "Serveur Web"],
-      vm: [45, 60, 30],
-      container: [1.2, 2.5, 0.5]
-    }
-  };
-
-  const curr = dataMap[metricType];
-  const primaryColor = getThemeColor("--sol-blue", "#268bd2");
-  const successColor = getThemeColor("--sol-green", "#859900");
-
-  aptitek.createBar("vm-vs-container-chart", {
-    x: curr.categories,
-    y: curr.vm,
-    name: "Machine Virtuelle (VM)",
-    marker: { color: primaryColor }
-  }, "Consommation comparative", {
-    barmode: "group",
-    extraTraces: [{
-      x: curr.categories,
-      y: curr.container,
-      name: "Conteneur Docker",
-      type: "bar",
-      marker: { color: successColor }
-    }],
-    layout: {
-      yaxis: { title: metricType === "startup" ? "Temps (secondes)" : "Taille (Mo)" }
-    }
-  });
-}
-```
-
-## 🏗️ L'Architecture Tripartite de Docker
-
-Docker repose sur une architecture **Client-Serveur** distribuée composée de trois piliers fondamentaux :
+Depuis la création de l'**Open Containers Initiative (OCI)** sous l'égide de la Linux Foundation, Docker n'est plus un démon monolithique fermé : il orchestre une chaîne modulaire de composants spécialisés [@docker_docs_engine; @oci_runtime_spec].
 
 ::: {.row gap=3 mb=4}
 :::: {.col span=4}
 ::::: {.card-window}
-#### 3.0.1. Le Client CLI {.bi-terminal}
-C'est votre point d'entrée principal en ligne de commande (`docker run`, `docker build`). Il traduit vos intentions en requêtes API REST envoyées au démon.
+#### Client CLI (`docker`) {.bi-terminal}
+
+Votre interface en ligne de commande. Le client ne lance aucun conteneur lui-même : il traduit vos commandes (`docker run`, `docker build`) en requêtes HTTP/JSON envoyées à l'API REST du démon via le socket UNIX `/var/run/docker.sock`.
 :::::
 ::::
 
 :::: {.col span=4}
 ::::: {.card-window}
-#### 3.0.2. Le Daemon Engine {.bi-cpu}
-Le "cerveau" en arrière-plan (`dockerd`). Il écoute les requêtes API, gère la construction des images, le réseau, les volumes et l'exécution des conteneurs.
+#### Engine (`dockerd` → `containerd` → `runc`) {.bi-cpu}
+
+Le démon **`dockerd`** gère les réseaux, les volumes et le build, puis délègue la supervision à **`containerd`** qui appelle **`runc`** (le runtime OCI) pour configurer les *namespaces* et *cgroups* auprès du noyau Linux [@oci_runtime_spec].
 :::::
 ::::
 
 :::: {.col span=4}
 ::::: {.card-window}
-#### 3.0.3. Le Registry {.bi-cloud-download}
-L'entrepôt distant (tel que **Docker Hub**) où sont stockées et partagées les images de conteneurs publiques ou privées.
+#### Registry OCI (Docker Hub, GHCR) {.bi-cloud-arrow-down}
+
+Entrepôt distant stockant et distribuant les images sous forme de **manifestes JSON** et de couches compressées adressées par leur empreinte cryptographique (`sha256:...`) [@oci_image_spec]. Exemples : *Docker Hub*, *GitHub Container Registry (`ghcr.io`)*.
 :::::
 ::::
 :::
 
-### 🧪 Simulateur Interactif : Exécution de `docker run hello-world`
+## 🧪 Simulateur : Isolation VM vs Noyau Partagé & Séquence `docker run`
 
-Déclenchez la commande ci-dessous pour observer pas à pas la séquence de communication entre le Client, le Daemon, Docker Hub et le Conteneur final :
+Comparez en direct l'empilement système et la consommation mémoire entre **Machines Virtuelles**, **Conteneurs OCI** et **Mode Rootless**, puis déroulez étape par étape les appels internes déclenchés par `docker run` (avec ou sans cache local) :
 
-::: {.card-window .mb-4}
-#### Séquence d'Exécution `docker run` {.bi-play-btn}
+::: {.card-window}
+#### Architecture d'Isolation & Pipeline d'Exécution OCI {.bi-layers-half}
 
-:::: {.tabs}
-##### Graphique de Flux {.bi-diagram-3}
-
-::::: {#docker-flow-graph .chart-container-md}
-:::::
-
-##### [Lancer `docker run hello-world`]{.btn .bi-play-fill #btn-run-demo} {.tab-right .no-pane}
-::::
-
-:::: {#run-demo-terminal .terminal}
-#### Console de Suivi du Docker Daemon {.bi-terminal}
+:::: {#docker-isolation-sim}
 ::::
 :::
 
 ```{ojs}
-//| echo: false
-_flowGraph = {
-  const nodes = [
-    { id: "user", label: "💻 Client CLI", shape: "rounded rect", fx: 60, fy: 100 },
-    { id: "daemon", label: "⚙️ Docker Daemon", shape: "rounded rect", fx: 250, fy: 100 },
-    { id: "local", label: "📂 Cache Local", shape: "circle", fx: 250, fy: 220 },
-    { id: "registry", label: "☁️ Docker Hub", shape: "rounded rect", fx: 450, fy: 100 },
-    { id: "container", label: "🚀 Conteneur", shape: "pill", fx: 250, fy: 320 }
-  ];
-
-  const links = [
-    { source: "user", target: "daemon", label: "1. docker run" },
-    { source: "daemon", target: "local", label: "2. vérifie cache" },
-    { source: "daemon", target: "registry", label: "3. pull (si absent)" },
-    { source: "registry", target: "daemon", label: "4. télécharge image" },
-    { source: "daemon", target: "container", label: "5. instancie & exécute" }
-  ];
-
-  aptitek.renderStateMachineGraph("#docker-flow-graph", { nodes, links }, {
-    nodeRadius: 24,
-    fontSize: 10,
-    enableZoom: false,
-    enablePan: false,
-    zoomToFit: true,
-    zoomToFitPadding: 25,
-    height: 350
-  });
-}
-
-_runTerminal = {
-  btn_run_demo;
-  const term = aptitek.createTerminal("#run-demo-terminal", { defaultPrompt: false, showCursor: false });
-
-  if (btn_run_demo > 0) {
-    term.writeLine("$ docker run hello-world", { type: "info" });
-    term.writeLine("Unable to find image 'hello-world:latest' locally", { type: "warning" });
-    term.writeLine("latest: Pulling from library/hello-world", { type: "muted" });
-    term.writeLine("c1ec31b23c32: Pull complete", { type: "success" });
-    term.writeLine("Digest: sha256:d37ada45f44e2b630c4e122281...", { type: "muted" });
-    term.writeLine("Status: Downloaded newer image for hello-world:latest", { type: "success" });
-    term.writeLine("\nHello from Docker!", { type: "success" });
-    term.writeLine("This message shows that your installation appears to be working correctly.", { type: "info" });
-  } else {
-    term.writeLine("En attente du lancement. Cliquez sur le bouton 'Lancer docker run hello-world'.", { type: "muted" });
-  }
-
-  invalidation.then(() => term.destroy());
-}
+//| output: false
+aptitek.createContainerIsolationSimulator("#docker-isolation-sim")
 ```
 
-## 🎨 Image vs Conteneur : La Distinction Clé
+## 🎨 Image OCI vs Conteneur : La Distinction Fondamentale
 
-C'est la confusion la plus fréquente chez les débutants. Pour bien les différencier, utilisez la métaphore de la **Programmation Orientée Objet (POO)** :
+Confondre **image** et **conteneur** est l'erreur la plus fréquente lors des premiers pas. Si vous avez pratiqué la programmation orientée objet, retenez cette équivalence exacte [@docker_docs_engine; @oci_image_spec] :
 
-*   **L'Image Docker :** C'est le modèle inerte, la "recette" ou la **Classe en POO**. Elle est immuable (en lecture seule) et contient le système de fichiers de base, les binaire et la configuration.
-*   **Le Conteneur Docker :** C'est l'instance vivante de l'image, l'**Objet en POO**. Vous pouvez créer des dizaines de conteneurs isolés basés sur la même image unique.
+| Critère technique       | Image OCI / Docker                                                  | Conteneur en Exécution                                                        |
+| :---------------------- | :------------------------------------------------------------------ | :---------------------------------------------------------------------------- |
+| **Nature**              | Archive statique en **lecture seule** (couches + manifeste JSON)    | Arbre de processus **vivant** doté d'une fine couche d'écriture temporaire    |
+| **Cycle de vie**        | Persistante sur le disque et partageable sur un Registry            | Éphémère : créé, démarré, stoppé, puis détruit et remplacé sans état d'âme    |
+| **Multiplicité**        | Une seule image `nginx:1.27-alpine` stockée une unique fois         | `1`, `10` ou `500` conteneurs isolés instanciés à partir de cette même image  |
+| **Analogie POO**        | La **Classe** (`class ServeurWeb`)                                  | L'**Instance** en mémoire (`new ServeurWeb()`)                                |
 
-| Concept              | Image Docker                       | Conteneur Docker                       |
-| :------------------- | :--------------------------------- | :------------------------------------- |
-| **État**             | Inerte, statique, en lecture seule | Vivant, dynamique, en lecture/écriture |
-| **Rôle**             | Modèle de distribution (Blueprint) | Environnement d'exécution du processus |
-| **Analogie POO**     | `class ServeurWeb`                 | `new ServeurWeb()`                     |
-| **Analogie Cuisine** | La recette imprimée                | Le plat préparé sur la table           |
+::: {.callout-warning}
+#### Sécurité : l'appartenance au groupe `docker` équivaut à `root` !
+
+Par défaut, le démon `dockerd` écoute sur `/var/run/docker.sock` avec les privilèges `root` de l'hôte. Un utilisateur membre du groupe `docker` peut monter la racine `/` de l'hôte dans un conteneur et modifier `/etc/shadow` sans mot de passe [@rice_container_security]. Sur un serveur multi-utilisateurs sensible, privilégiez **Docker Rootless** ou **Podman** (sans démon privilégié).
+:::

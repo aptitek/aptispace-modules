@@ -8,7 +8,7 @@ ring: 2
 prereqs:
   - informatique/systeme-licences-et-pilotes
 adjacent:
-  - id: docker/cycle
+  - id: docker/conteneurs
     why: "Prolongement naturel du parcours Linux vers la conteneurisation"
 bibliography: bibliography.bib
 categories:

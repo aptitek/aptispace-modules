@@ -1,277 +1,143 @@
 ---
-title: "Création d'Images avec Dockerfile"
+title: "Création d'Images Optimisées avec Dockerfile"
 icon: "bi-file-earmark-ruled"
 icon-tone: "orange"
 order: 41
-step: "Docker 3/7"
+step: "Docker 3/10"
 ring: 4
 prereqs:
-  - docker/conteneurs
+  - docker/cycle
   - linux/environnement-variables-et-quotage
   - linux/archives-et-gestionnaires-paquets
+  - linux/utilisateurs-groupes-identite
 adjacent:
   - id: informatique/maintenance-et-logiciels
-    why: "Installation reproductible et immuable des dépendances logicielles"
+    why: "Verrouillage reproductible et immuable des dépendances logicielles"
   - id: linux/arborescence-fhs-navigation
     why: "Organisation standard (/app, /etc, /var) dans une image conteneur"
-  - id: linux/utilisateurs-groupes-identite
-    why: "Exécution non-root sécurisée (directive USER 1000:1000)"
   - id: developpement/django/architecture-mvt
-    why: "Empaquetage reproductible d'une application Python/Django"
+    why: "Empaquetage reproductible d'un backend Python/Django pour la production"
   - id: datascience/intro-datascience
-    why: "Environnements Jupyter et Python reproductibles par image Docker"
+    why: "Environnements scientifiques Python reproductibles par image OCI"
+bibliography: bibliography.bib
 categories:
   - Docker
   - Dockerfile
   - Automatisation
   - Sécurité
-description: "Rédiger des Dockerfiles optimisés et sécurisés pour automatiser la construction d'images personnalisées."
+description: "Maîtriser les couches UnionFS, le contexte .dockerignore, l'invalidation du cache BuildKit, la distinction CMD vs ENTRYPOINT et les Multi-Stage Builds durcis."
 ---
 
-Un **Dockerfile** est un fichier texte contenant la suite d'instructions exécutées par le Docker Daemon pour construire automatiquement une image personnalisée.
+Un **`Dockerfile`** est une recette déclarative permettant à BuildKit (`docker build`) d'assembler automatiquement une image OCI reproductible [@docker_docs_build; @oci_image_spec].
 
-Rédiger un bon Dockerfile ne consiste pas seulement à faire fonctionner son code : c'est un art qui vise à produire des images **légères, sécurisées et rapides à construire** grâce à la gestion du cache.
+Mais entre un Dockerfile écrit à la hâte et un Dockerfile d'ingénierie professionnelle, l'écart est spectaculaire : une image mal conçue peut peser **900 Mo**, reconstruire ses dépendances en **2 minutes** à chaque virgule modifiée, embarquer accidentellement votre fichier `.env` secret et ignorer le signal d'arrêt `SIGTERM` !
 
-## 🍰 Le Concept des Couches (Layers)
+## 🍰 Contexte de Build, `.dockerignore` et Mille-Feuille de Couches
 
-Une image Docker n'est pas un bloc monolithique : c'est un **mille-feuille de couches immuables** en lecture seule.
+Lorsque vous lancez `docker build -t mon-api:1.0.0 .`, le point final (`.`) désigne le **contexte de build** : le client CLI archive ce dossier et l'expédie au démon avant même de lire la première ligne du `Dockerfile` [@docker_docs_build].
 
-Chaque instruction (`FROM`, `RUN`, `COPY`) crée une nouvelle couche de système de fichiers superposée aux précédentes.
+::: {.row gap=4 mb=4}
+:::: {.col span=6}
+::::: {.card}
+#### Le Bouclier `.dockerignore` [Sécurité & Vitesse]{.concept-badge .tag-danger} {.bi-eye-slash}
 
-::: {.card-window .mb-4}
-#### Visualiseur d'Empilement des Couches Docker {.bi-layers-half}
+Sans fichier `.dockerignore`, une instruction `COPY . .` transfère puis grave de façon permanente dans une couche de l'image vos dossiers locaux lourds ou confidentiels :
 
-:::: {#docker-file-layers-container}
+```text
+.git
+node_modules
+.venv
+__pycache__
+.env
+*.pem
+Dockerfile
+```
+
+**Règle absolue :** ne gravez **jamais** de clé privée ni de `.env` dans une image (`docker history` ou l'extraction du tar permettrait de les relire même si une couche ultérieure faisait `rm .env` !) [@rice_container_security].
+:::::
+::::
+
+:::: {.col span=6}
+::::: {.card}
+#### Couches Immuables & Cascade du Cache [BuildKit]{.concept-badge .tag-success} {.bi-layers-half}
+
+Chaque instruction (`FROM`, `RUN`, `COPY`) produit une couche en lecture seule identifiée par un condensat `sha256` :
+
+1. **Cache Hit (`0.0 s`)** : si l'instruction et la somme de contrôle des fichiers copiés sont identiques au build précédent, BuildKit réutilise instantanément la couche en cache.
+2. **Cache Miss en Cascade** : dès qu'une couche change, **toutes les instructions situées en dessous sont systématiquement ré-exécutées** ! On place donc toujours ce qui change rarement (`COPY requirements.txt` + `RUN pip install`) **avant** le code source (`COPY src/ ./src/`) [@docker_docs_build].
+:::::
 ::::
 :::
 
-```{ojs}
-//| echo: false
-_dockerFileLayersRender = {
-  aptitek.renderDockerLayers("#docker-file-layers-container", {
-    layers: [
-      {
-        step: 4,
-        command: 'CMD ["python", "app.py"]',
-        desc: "Point d'entrée du conteneur (Métadonnées de démarrage & commande par défaut).",
-        type: "cmd",
-        size: "0 B",
-        status: "read-only",
-        hash: "sha256:d8a5719e83b4"
-      },
-      {
-        step: 3,
-        command: "COPY . /app",
-        desc: "Copie du code source applicatif local vers le répertoire de travail dans l'image.",
-        type: "copy",
-        size: "1.2 MB",
-        status: "read-only",
-        hash: "sha256:c2b19280a91f"
-      },
-      {
-        step: 2,
-        command: "RUN pip install -r requirements.txt",
-        desc: "Exécution de l'installateur de dépendances pour ajouter les bibliothèques Python.",
-        type: "run",
-        size: "45.8 MB",
-        status: "read-only",
-        hash: "sha256:a98104ff2e11"
-      },
-      {
-        step: 1,
-        command: "FROM python:3.11-alpine",
-        desc: "Image parent de base (Système d'exploitation Linux Alpine minimal avec runtime Python).",
-        type: "from",
-        size: "52.3 MB",
-        status: "base",
-        hash: "sha256:7f9011a0c8b2"
-      }
-    ]
-  });
-}
-```
+## 📖 Référence Précise des Instructions `Dockerfile`
 
-## 📖 Référence des Instructions Essentielles
+| Instruction       | Phase d'action   | Rôle exact et bonnes pratiques d'ingénierie                                                                  |
+| :---------------- | :--------------- | :----------------------------------------------------------------------------------------------------------- |
+| **`FROM`**        | Build            | Image parent de départ. Épinglez toujours une version précise (`python:3.12.8-slim`), jamais `:latest`.      |
+| **`ARG`**         | **Build seul**   | Variable disponible uniquement pendant `docker build` (`--build-arg`), absente du conteneur final.           |
+| **`ENV`**         | Build + Runtime  | Variable d'environnement persistante dans l'image et héritée par le conteneur au `docker run`.               |
+| **`WORKDIR`**     | Build + Runtime  | Fixe (et crée si besoin) le répertoire courant absolu (`/app`) pour `RUN`, `COPY`, `CMD` et `ENTRYPOINT`.    |
+| **`COPY`**        | Build            | Copie explicite depuis le contexte local. Toujours préférer `COPY` à `ADD` (qui extrait tar/URL implicites). |
+| **`RUN`**         | Build            | Exécute une commande et fige le résultat dans une nouvelle couche (purgez le cache `apt`/`apk` dans le même `RUN`). |
+| **`USER`**        | Build + Runtime  | Bascule vers un UID/GID non privilégié (`USER 10001:10001`) afin de ne jamais tourner en `root` [@rice_container_security]. |
+| **`EXPOSE`**      | Métadonnée       | Documente le port d'écoute interne (`EXPOSE 8000`). **N'ouvre aucun port sur l'hôte** sans `-p` !            |
+| **`HEALTHCHECK`** | Runtime          | Sonde périodique permettant à Docker de qualifier l'état réel du service (`healthy` ou `unhealthy`).         |
+| **`ENTRYPOINT`**  | Runtime          | Exécutable fixe du conteneur (forme JSON `["python3", "cli.py"]`). Les arguments de `docker run` s'y ajoutent. |
+| **`CMD`**         | Runtime          | Commande ou arguments par défaut au démarrage, intégralement remplacés si des arguments suivent `docker run`. |
 
-| Instruction      | Description                                                         | Exemple                       |
-| :--------------- | :------------------------------------------------------------------ | :---------------------------- |
-| **`FROM`**       | **Obligatoire**. Spécifie l'image de base parent.                   | `FROM python:3.11-alpine`     |
-| **`WORKDIR`**    | Définit le dossier de travail courant (équivalent `cd`).            | `WORKDIR /app`                |
-| **`COPY`**       | Copie des fichiers locaux vers l'image. Privilégier à `ADD`.        | `COPY package.json .`         |
-| **`RUN`**        | Exécute des commandes lors du **build** pour installer des paquets. | `RUN apk add --no-cache curl` |
-| **`CMD`**        | Commande par défaut exécutée au **lancement du conteneur**.         | `CMD ["node", "server.js"]`   |
-| **`ENTRYPOINT`** | Définit le binaire fixe du conteneur (difficilement surchargeable). | `ENTRYPOINT ["python3"]`      |
-| **`ENV`**        | Définit des variables d'environnement persistantes.                 | `ENV PORT=8080`               |
-| **`EXPOSE`**     | Documente le port d'écoute du conteneur (ne l'ouvre pas).           | `EXPOSE 8080`                 |
-| **`USER`**       | Spécifie un utilisateur non-root pour des raisons de sécurité.      | `USER node`                   |
+::: {.callout-note collapse="true"}
+#### Le piège du PID 1 : Forme JSON Exec `["app"]` vs Forme Shell `app`
 
-## ⚡ La Gestion du Cache Docker : L'Ordre des Instructions
+Dans `CMD` et `ENTRYPOINT`, la syntaxe change radicalement la filiation des processus Linux [@docker_docs_build] :
 
-Lors d'un `docker build`, Docker parcourt les instructions dans l'ordre :
-
-1. Si l'instruction et les fichiers concernés n'ont pas changé $\rightarrow$ **CACHE HIT** (réutilisation instantanée de la couche existante).
-2. Si un fichier a été modifié $\rightarrow$ **CACHE MISS** (reconstruction de la couche **ET invalidation en cascade de TOUTES les couches suivantes**).
-
-### 🧪 Simulateur Interactif : Impact de l'Invalidation du Cache
-
-Testez l'impact du type de fichier modifié sur les performances de votre `docker build` :
-
-::: {.card-window .mb-4}
-#### Inspecteur du Cache de Build Docker {.bi-cpu-fill}
-
-:::: {.tabs .cache-sim-tabset}
-##### Scénario 1 : Ordre sous-optimal {.bi-exclamation-triangle}
-`COPY . .` est placé avant `RUN pip install`.
-
-##### Scénario 2 : Ordre optimisé {.bi-check-circle}
-`COPY requirements.txt .` est placé avant `RUN pip install`.
-
-##### [Modifier `app.py` (Code)]{.btn .bi-code-slash #btn-edit-code} {.tab-right .no-pane}
-##### [Modifier `requirements.txt` (Lib)]{.btn .bi-journal-code #btn-edit-req} {.tab-right .no-pane}
-::::
-
-:::: {#cache-sim-terminal .terminal}
-#### Rapport d'Exécution du Build {.bi-terminal}
-::::
+- **Forme Shell (`CMD python3 app.py`)** : Docker enveloppe votre commande dans `/bin/sh -c "python3 app.py"`. C'est `/bin/sh` qui devient **PID 1** ! Or `/bin/sh` ne relaie pas le signal `SIGTERM` à ses processus enfants : lors d'un `docker stop`, l'application ignore l'arrêt pendant 10 secondes avant d'être tuée brutalement par `SIGKILL` (`Exit 137`).
+- **Forme JSON Exec (`CMD ["python3", "app.py"]`)** : votre binaire devient directement **PID 1** sans shell intermédiaire et reçoit instantanément `SIGTERM` pour fermer ses connexions SQL et requêtes HTTP proprement.
 :::
 
-```{ojs}
-//| echo: false
-mutable cacheOptMode = "suboptimal"
+## 🚀 Choix de la Base & Multi-Stage Builds
 
-_cacheWatcher = {
-  const w = createTabsetWatcher(
-    ".cache-sim-tabset",
-    { "Scénario 1 : Ordre sous-optimal": "suboptimal", "Scénario 2 : Ordre optimisé": "optimal" },
-    (val) => { mutable cacheOptMode = val; }
-  );
-  invalidation.then(() => w.destroy());
-  return null;
-}
+Pour les applications compilées (Go, Rust, Java, TypeScript/Vite, C/C++) ou les environnements Python avec extensions C, embarquer le compilateur (`gcc`, `cargo`, `maven`, `node_modules` de build) en production alourdit l'image de plusieurs centaines de mégaoctets et multiplie les failles CVE potentielles.
 
-_cacheRender = {
-  btn_edit_code;
-  btn_edit_req;
-
-  const term = aptitek.createTerminal("#cache-sim-terminal", { defaultPrompt: false, showCursor: false });
-
-  if (cacheOptMode === "suboptimal") {
-    term.writeLine("🔹 Configuration : Scénario 1 (COPY . . avant RUN pip install)", { type: "info" });
-    if (btn_edit_code > 0) {
-      term.writeLine("$ docker build -t mon-app .", { type: "info" });
-      term.writeLine("--> Step 1/4 : FROM python:3.11-alpine ---> CACHE HIT [0.0s]", { type: "success" });
-      term.writeLine("--> Step 2/4 : COPY . . ---> CACHE MISS (Code app.py modifié !) [0.1s]", { type: "danger" });
-      term.writeLine("--> Step 3/4 : RUN pip install -r requirements.txt ---> REBUILD OBLIGATOIRE [82.4s]", { type: "warning" });
-      term.writeLine("--> Step 4/4 : CMD [\"python\", \"app.py\"] ---> [0.1s]", { type: "info" });
-      term.writeLine("❌ Temps total du build : 82.6s (Invalidation du cache réinstallation des libs !)", { type: "danger" });
-    } else {
-      term.writeLine("Cliquez sur 'Modifier app.py' pour simuler le build.", { type: "muted" });
-    }
-  } else {
-    term.writeLine("🔹 Configuration : Scénario 2 (COPY requirements.txt avant RUN pip install)", { type: "info" });
-    if (btn_edit_code > 0) {
-      term.writeLine("$ docker build -t mon-app .", { type: "info" });
-      term.writeLine("--> Step 1/5 : FROM python:3.11-alpine ---> CACHE HIT [0.0s]", { type: "success" });
-      term.writeLine("--> Step 2/5 : WORKDIR /app ---> CACHE HIT [0.0s]", { type: "success" });
-      term.writeLine("--> Step 3/5 : COPY requirements.txt . ---> CACHE HIT (Non modifié) [0.0s]", { type: "success" });
-      term.writeLine("--> Step 4/5 : RUN pip install -r requirements.txt ---> CACHE HIT [0.0s]", { type: "success" });
-      term.writeLine("--> Step 5/5 : COPY . . ---> CACHE MISS (Seule cette couche est reconstruite !) [0.4s]", { type: "warning" });
-      term.writeLine("⚡ Temps total du build : 0.4s (Build instantané grâce au cache !)", { type: "success" });
-    } else if (btn_edit_req > 0) {
-      term.writeLine("$ docker build -t mon-app .", { type: "info" });
-      term.writeLine("--> Step 3/5 : COPY requirements.txt . ---> CACHE MISS (Fichier dépendances modifié)", { type: "warning" });
-      term.writeLine("--> Step 4/5 : RUN pip install ---> REBUILD (Installation nouvelles libs) [45.1s]", { type: "info" });
-      term.writeLine("✓ Réinstallation normale des dépendances lorsque le fichier requirements change.", { type: "info" });
-    } else {
-      term.writeLine("Cliquez sur 'Modifier app.py' pour voir l'efficacité du cache.", { type: "muted" });
-    }
-  }
-
-  invalidation.then(() => term.destroy());
-}
-```
-
-## ⚖️ Choix de l'Image de Base : Ubuntu vs Alpine
-
-Le choix de l'image de départ détermine la taille finale de votre image et sa surface d'attaque sécurité.
-
-::: {.card-window .mb-4}
-#### Comparatif de Taille des Images de Base {.bi-hdd-network}
-
-:::: {#base-image-size-chart .chart-container-md}
-::::
-:::
-
-```{ojs}
-//| echo: false
-_imageSizeChart = {
-  const images = ["Ubuntu 22.04", "Debian Bookworm", "Node.js (Standard)", "Node.js (Slim)", "Python (Alpine)"];
-  const sizes = [78, 124, 1100, 240, 48];
-  const colors = [
-    getThemeColor("--sol-red", "#dc322f"),
-    getThemeColor("--sol-orange", "#cb4b16"),
-    getThemeColor("--sol-yellow", "#b58900"),
-    getThemeColor("--sol-blue", "#268bd2"),
-    getThemeColor("--sol-green", "#859900")
-  ];
-
-  aptitek.createBar("base-image-size-chart", {
-    x: images,
-    y: sizes,
-    marker: { color: colors }
-  }, "Taille des images de base (Mo)", {
-    layout: {
-      yaxis: { title: "Taille de l'image (Mo)" }
-    }
-  });
-}
-```
-
-## 🚀 Build Multi-Étapes (Multi-Stage Build)
-
-Pour les langages compilés (Go, Java, Rust, C++), découvrez le gain spectaculaire de taille entre un build classique à étape unique et un **Multi-Stage Build** :
-
-::: {.card-window .mb-4}
-#### Gain de Taille : Single-Stage vs Multi-Stage Build {.bi-pie-chart}
-
-:::: {#multistage-chart .chart-container-md}
-::::
-:::
-
-```{ojs}
-//| echo: false
-_multiStageChart = {
-  const builds = ["Build Étape Unique (avec SDK Go)", "Multi-Stage Build (Runtime Pur)"];
-  const sizes = [860, 14.5];
-  const colors = [
-    getThemeColor("--sol-red", "#dc322f"),
-    getThemeColor("--sol-green", "#859900")
-  ];
-
-  aptitek.createBar("multistage-chart", {
-    x: builds,
-    y: sizes,
-    marker: { color: colors }
-  }, "Taille finale de l'image binaire (Mo)", {
-    layout: {
-      yaxis: { title: "Taille de l'image (Mo)" }
-    }
-  });
-}
-```
+Le **Multi-Stage Build** sépare l'**atelier de fabrication** (`AS builder`) du **colis livré** [@docker_docs_build; @rice_container_security] :
 
 ```dockerfile
-# Étape 1 : Build (image lourde avec le compilateur Go)
-FROM golang:1.20-alpine AS builder
-WORKDIR /app
-COPY . .
-RUN go build -o mon-app
+# ── Étape 1 : Atelier de compilation (lourd, jeté après le build) ──
+FROM golang:1.23-alpine AS builder
+WORKDIR /src
+COPY go.mod go.sum ./
+RUN go mod download
+COPY cmd/ ./cmd/
+RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w" -o /out/server ./cmd/api
 
-# Étape 2 : Runtime (image ultra-minimale)
-FROM alpine:3.18
+# ── Étape 2 : Image finale minimale & durcie (zéro shell, zéro compilateur) ──
+FROM gcr.io/distroless/static-debian12:nonroot
 WORKDIR /app
-# Copie uniquement le binaire compilé depuis l'étape 'builder'
-COPY --from=builder /app/mon-app .
+COPY --from=builder /out/server /app/server
+USER nonroot:nonroot
+EXPOSE 8080
+ENTRYPOINT ["/app/server"]
+```
 
-CMD ["./mon-app"]
+::: {.callout-tip}
+#### `ubuntu` vs `slim` vs `alpine` vs `distroless` / `scratch`
+
+- **`debian-slim` (`python:3.12-slim`)** : compromis idéal pour Python Data/IA grâce à sa bibliothèque C standard **`glibc`** compatible avec toutes les roues précompilées (`numpy`, `torch`).
+- **`alpine` (`~5 Mo`)** : ultra-légère et rapide, mais basée sur **`musl` libc** (attention aux paquets Python compilant du C++ sans roue `musllinux`).
+- **`distroless` / `scratch`** : ne contient **ni shell `/bin/sh`, ni gestionnaire de paquets**, réduisant la surface d'attaque post-intrusion au strict binaire applicatif !
+:::
+
+## 🧪 Simulateur : Cache de Couches, `.dockerignore` & Multi-Stage Build
+
+Expérimentez l'impact combiné du choix d'image de base, de l'ordre des instructions (`COPY` naïf vs optimisé), du fichier `.dockerignore` et d'une modification de code sur la **durée du build**, le **poids final de l'image** et le **score d'audit sécurité** :
+
+::: {.card-window}
+#### Inspecteur de Couches BuildKit, Cache & Multi-Stage {.bi-layers}
+
+:::: {#dockerfile-build-sim}
+::::
+:::
+
+```{ojs}
+//| output: false
+aptitek.createDockerfileBuildSimulator("#dockerfile-build-sim")
 ```

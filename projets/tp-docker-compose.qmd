@@ -1,0 +1,119 @@
+---
+title: "Lab 1 : Stack Micro-Services Docker, Compose & Zero-Trust"
+icon: "bi-boxes"
+icon-tone: "orange"
+order: 105
+step: "Lab Infra 1/2"
+ring: 5
+prereqs:
+  - docker/dockerfile
+  - docker/compose
+  - docker/reverse-proxy-zerotrust
+adjacent:
+  - id: infra/ci-cd
+    why: "Intégration automatisée des portes qualité garde-fou et Hadolint"
+  - id: projets/tp-kubernetes
+    why: "Prolongement direct : migration de cette stack vers un cluster Kubernetes"
+description: "Concevoir, durcir et auditer une infrastructure multi-services Docker + Compose V2 + Caddy Zero-Trust outillée avec mise et garde-fou."
+categories:
+  - Projet
+  - Docker
+  - "Docker Compose"
+  - "Zero-Trust"
+---
+
+## 🎯 Contexte & Objectifs Pédagogiques
+
+Vous intégrez l'équipe plateforme d'une jeune pousse SaaS. Un prototype fonctionnel mais dangereusement fragile vous est confié : images obèses tournant en `root`, mots de passe en clair dans les variables d'environnement, base de données exposée à tout Internet et absence totale de Reverse Proxy.
+
+Votre mission consiste à transformer ce prototype en une **infrastructure micro-services « Production-Ready »** pilotée par **`mise`** et auditée sans aucune dérogation par **`garde-fou`** (`garde check` : règles `GF030` à `GF034`, `GF040`, `COMPOSE-*`, `SH-*`, `YAML-*`).
+
+::: {.callout-important}
+#### Démarrage en 3 commandes dans le dépôt `tp-docker-compose`
+
+Tout l'outillage (`garde-fou`, `go-task`, `hadolint`, `lefthook`, `jq`) est verrouillé de manière déterministe dans `mise.toml` :
+
+```bash
+# 1. Installer les versions exactes des outils du projet
+mise install
+
+# 2. Exécuter l'audit statique et sécurité Garde-Fou (doit passer à 0 violation)
+mise run check
+
+# 3. Construire, démarrer et éprouver la stack complète par les sondes automatisées
+mise run verify
+```
+:::
+
+## 🏗️ Spécifications Techniques Imposées
+
+::: {.row gap=4 mb=4}
+:::: {.col span=6}
+::::: {.card-window}
+#### Conteneurisation Durcie (`Dockerfile` & `.dockerignore`) {.bi-file-earmark-lock}
+
+- **Multi-Stage Build obligatoire :** séparation stricte entre l'étape `builder` et l'image `runtime` minimale, avec versions d'images explicitement épinglées (**interdiction absolue du tag `:latest`**, `GF030`).
+- **Exécution Non-Root (`GF031`) :** création et activation d'un compte dédié non privilégié (`USER 10001:10001`) dans l'étape finale.
+- **Signaux POSIX (`GF033`) :** utilisation exclusive de la forme JSON `ENTRYPOINT` / `CMD` (`["..."]`) et d'un `.dockerignore` excluant `.git`, `.env`, `secrets/` et les caches locaux (`GF034`).
+:::::
+::::
+
+:::: {.col span=6}
+::::: {.card-window}
+#### Orchestration Multi-Services (`compose.yaml`) {.bi-diagram-3}
+
+- **Au moins 4 services coordonnés :**
+  1. `caddy` : unique point d'entrée HTTP/HTTPS routant `/` vers le frontal et `/api/*` vers l'API (`handle_path`).
+  2. `api` : service applicatif métier construit depuis votre `Dockerfile` durci.
+  3. `postgres` : base relationnelle persistée sur un **volume nommé** (`pg_data`), dotée d'un `healthcheck` (`pg_isready`).
+  4. `adminer` : console d'administration SQL confinée derrière `profiles: ["debug"]`.
+- **Synchronisation :** `api` attend que `postgres` soit réellement prêt via `depends_on: { postgres: { condition: service_healthy } }`.
+:::::
+::::
+:::
+
+::: {.row gap=4 mb=4}
+:::: {.col span=6}
+::::: {.card-window}
+#### Ségrégation Réseau Zero-Trust & Secrets {.bi-shield-check}
+
+- **3 réseaux cloisonnés :**
+  - `edge_public` : relie uniquement `caddy` (et un éventuel tunnel `cloudflared` optionnel sous profil `tunnel`) au service `api`.
+  - `data_internal` (`internal: true`) : relie exclusivement `api` et `postgres` sans route vers Internet ni vers `caddy`.
+  - `admin_private` : dédié au profil `debug` (`adminer` lié uniquement à `127.0.0.1:8081:8080`).
+- **Zéro secret en clair (`GF040` / `COMPOSE-SECRET-IN-ENV`) :** injection du mot de passe SQL via le bloc `secrets:` monté dans `/run/secrets/db_password` (`POSTGRES_PASSWORD_FILE`).
+:::::
+::::
+
+:::: {.col span=6}
+::::: {.card-window}
+#### Gouvernance `mise` + `garde-fou` & Vérification {.bi-check2-circle}
+
+- **Conformité `garde check` :** aucune suppression de règle (`# hadolint ignore`, `# yamllint disable`, `--no-verify` interdits par `GF070`).
+- **Tests de résilience automatisés (`scripts/verify-stack.sh`) :**
+  1. Validation de la santé (`healthy`) de tous les services.
+  2. Écriture d'un enregistrement via Caddy (`POST /api/items`), destruction des conteneurs (`docker compose down`), relance (`up -d`) et **preuve de persistance** (`GET /api/items`).
+  3. Vérification qu'aucun port PostgreSQL (`5432`) n'est exposé sur l'hôte.
+:::::
+::::
+:::
+
+## 📦 Livrables & Grille d'Évaluation (20 Points)
+
+### Critères Éliminatoires (Go / No-Go)
+
+| Critère éliminatoire                                                                                  | Statut requis |
+| :---------------------------------------------------------------------------------------------------- | :-----------: |
+| Fichier `docs/RAPPORT.md` ou `README.md` comportant les **Noms et Prénoms** de tous les membres (1–3) |      OUI      |
+| Zéro secret, mot de passe réel ou clé privée commité dans l'historique Git (`gitleaks` / `GF040` vert)|      OUI      |
+| `garde check --no-cache` retourne **0 erreur** sans altération non autorisée de `garde-fou.toml`      |      OUI      |
+| La pile démarre en une commande (`mise run up`) et survit au test de persistance `down` → `up`        |      OUI      |
+
+### Barème Détaillé sur 20 Points
+
+| Pôle d'évaluation                               | Détail des attendus techniques et méthodologiques                                                  | Barème     |
+| :---------------------------------------------- | :------------------------------------------------------------------------------------------------- | :--------: |
+| **1. `Dockerfile` Multi-Stage & Durcissement**  | Cache des dépendances optimisé, `.dockerignore` complet, image légère épinglée, `USER` non-root.   | **/ 5 pts**|
+| **2. Orchestration `compose.yaml` & Persistance**| `service_healthy` fonctionnel, volume nommé `pg_data` persistant, profil `debug` propre.          | **/ 5 pts**|
+| **3. Cloisonnement Zero-Trust & Caddy**         | Routage `Caddyfile` exact, réseau SQL `internal: true`, secrets `/run/secrets/`, ports `127.0.0.1`.| **/ 5 pts**|
+| **4. Qualité `garde-fou`, Banc de Test & Rapport**| `mise run check` + `mise run verify` verts, schéma d'architecture, post-mortem & transparence IA. | **/ 5 pts**|

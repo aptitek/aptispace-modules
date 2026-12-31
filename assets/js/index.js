@@ -180,6 +180,20 @@ export {
   createServiceDeploySimulator,
   createVmNetworkSetupSimulator
 } from "./custom/linux-sysadmin-net.js";
+export {
+  createContainerIsolationSimulator,
+  createCluedockerForensicsSimulator,
+  createDockerfileBuildSimulator,
+  createOverlayPersistenceSimulator,
+  createDockerNetworkPacketSimulator
+} from "./custom/docker-foundations.js";
+export {
+  createBrokenStackComposeSimulator,
+  createZeroTrustProxySimulator,
+  createK8sRosettaArchitectureSimulator,
+  createK8sChaosCanarySimulator,
+  createDockerKubectlBuilderSimulator
+} from "./custom/docker-orchestration.js";
 
 
 

@@ -1,0 +1,155 @@
+---
+title: "Reverse Proxy (Caddy), Segmentation & Tunnels Zero-Trust"
+icon: "bi-shield-lock-fill"
+icon-tone: "orange"
+order: 44.3
+step: "Docker 7/10"
+ring: 4
+prereqs:
+  - docker/compose
+  - linux/deploiement-services-production
+adjacent:
+  - id: informatique/securite-web-et-sauvegardes
+    why: "Chiffrement HTTPS/TLS de bout en bout et réduction de la surface d'exposition"
+  - id: projets/tp-docker-compose
+    why: "Mise en œuvre complète dans le Lab 1 Docker Compose & Reverse Proxy"
+bibliography: bibliography.bib
+categories:
+  - Docker
+  - "Reverse Proxy"
+  - "Zero-Trust"
+  - Sécurité
+description: "Construire une architecture 3-tiers de production : routage et HTTPS automatique avec Caddy, ségrégation en 4 réseaux Docker et exposition sans port ouvert via Cloudflare Tunnel et Tailscale."
+---
+
+En production, on n'expose **jamais** directement le port d'un serveur applicatif (`:3000`, `:8000`, `:5001`) sur Internet : multiplier les ports ouverts complique la gestion des certificats TLS/HTTPS, élargit la surface d'attaque et empêche d'héberger plusieurs services sous un même domaine [@caddy_docs].
+
+Pour franchir le cap d'une infrastructure **"Production-Ready"**, on combine trois briques complémentaires : un **Reverse Proxy moderne (Caddy)**, une **segmentation stricte des réseaux Docker** et un **tunnel chiffré Zero-Trust** [@cloudflare_tunnel_docs; @tailscale_docs].
+
+## 🚪 Le Reverse Proxy Moderne avec Caddy
+
+Placé en frontal unique de votre architecture, **Caddy** reçoit toutes les requêtes HTTP/HTTPS, négocie et renouvelle automatiquement les certificats TLS (Let's Encrypt / ZeroSSL ou autorité locale), puis achemine chaque requête vers le bon conteneur interne via le DNS Docker [@caddy_docs] :
+
+```text
+# Caddyfile — Routage déclaratif lisible en 12 lignes
+app.aptispace.fr {
+    encode zstd gzip
+
+    # 1. Les appels /api/* sont routés vers le conteneur backend (port interne 8000)
+    handle_path /api/* {
+        reverse_proxy backend_api:8000
+    }
+
+    # 2. Tout le reste du trafic est servi par le conteneur frontend (port interne 80)
+    handle {
+        reverse_proxy frontend_web:80
+    }
+}
+```
+
+::: {.callout-tip}
+#### Routage par Sous-Domaine (*Host*) vs par Chemin (*Path*)
+
+- **Par sous-domaine (`api.domaine.fr`, `app.domaine.fr`)** : la méthode la plus propre, car chaque application conserve sa racine `/` intacte sans réécriture d'URL.
+- **Par préfixe de chemin (`/api/*`, `/admin/*`)** : très pratique lorsqu'on ne dispose que d'une seule URL publique (comme un tunnel temporaire `trycloudflare.com`). Dans Caddy, `handle_path /api/*` retire automatiquement le préfixe `/api` avant de transmettre la requête au backend, contrairement à `handle /api/*` qui le conserve [@caddy_docs] !
+:::
+
+## 🛡️ Architecture Zero-Trust : 4 Réseaux Ségrégués & Zéro Port Ouvert
+
+Dans une architecture naïve où tous les services partagent le même réseau `default`, la compromission d'un plugin Web permet à l'attaquant d'interroger directement l'outil d'administration ou d'exfiltrer la base SQL vers Internet.
+
+Une architecture **Zero-Trust** découpe l'hôte Docker en **4 zones réseau étanches** et supprime toute ouverture de port entrant (*port-forwarding*) sur le routeur ou le pare-feu [@cloudflare_tunnel_docs; @tailscale_docs; @compose_spec] :
+
+::: {.row gap=4 mb=4}
+:::: {.col span=6}
+::::: {.card}
+#### Zone 1 — `public` & Cloudflare Tunnel [Visiteurs]{.concept-badge .tag-warning} {.bi-cloud-check}
+
+Le conteneur **`cloudflared`** établit une connexion **sortante** chiffrée vers le réseau Edge de Cloudflare et publie votre site en HTTPS sans ouvrir les ports `80`/`443` de votre box ou VPS [@cloudflare_tunnel_docs]. Il ne dialogue qu'avec **`caddy-public`**, lui-même relié aux seuls frontaux Web publics.
+:::::
+::::
+
+:::: {.col span=6}
+::::: {.card}
+#### Zone 2 — `private` & Tailscale VPN [Administration]{.concept-badge .tag-info} {.bi-key-fill}
+
+Les interfaces critiques (*Adminer*, *pgAdmin*, *Dockge*, *Grafana*) ne doivent **jamais** être routées par `caddy-public` ! Elles résident sur un réseau séparé `private` derrière un **`caddy-private`** accessible uniquement aux administrateurs connectés au réseau maillé WireGuard **Tailscale** (*MagicDNS*) [@tailscale_docs].
+:::::
+::::
+:::
+
+::: {.row gap=4 mb=4}
+:::: {.col span=6}
+::::: {.card}
+#### Zone 3 — `internal` (`internal: true`) [Données]{.concept-badge .tag-primary} {.bi-database-lock}
+
+En déclarant `internal: true` sur le réseau de la base de données dans `compose.yaml`, Docker désactive toute passerelle sortante vers Internet [@compose_spec]. Seul le backend applicatif partage ce réseau avec PostgreSQL/MariaDB : **ni Caddy, ni Internet ne peuvent joindre le port SQL**.
+:::::
+::::
+
+:::: {.col span=6}
+::::: {.card}
+#### Zone 4 — `internet` (Égress Contrôlé) [Sortie]{.concept-badge .tag-success} {.bi-arrow-up-right-circle}
+
+Seuls les conteneurs ayant un besoin légitime d'initier des requêtes sortantes vers l'extérieur (téléchargement de mises à jour, appels vers une API LLM externe, démon `cloudflared`) sont rattachés au réseau `internet`.
+:::::
+::::
+:::
+
+::: {.callout-note collapse="true"}
+#### Extrait `compose.yaml` de déclaration des 4 réseaux cloisonnés
+
+```yaml
+services:
+  cloudflared:
+    image: cloudflare/cloudflared:2025.2.0
+    command: ["tunnel", "--no-autoupdate", "run"]
+    env_file: [./secrets/cloudflared.env]
+    networks: [public, internet]
+    restart: unless-stopped
+
+  caddy_public:
+    image: caddy:2.9.1-alpine
+    volumes:
+      - ./Caddyfile.public:/etc/caddy/Caddyfile:ro
+    networks: [public]
+    restart: unless-stopped
+
+  webapp:
+    image: ghcr.io/aptispace/webapp:1.4.0
+    networks: [public, internal]
+    restart: unless-stopped
+
+  mariadb:
+    image: mariadb:11.4
+    networks: [internal]   # Strictement isolé d'Internet et de Caddy !
+    restart: unless-stopped
+
+networks:
+  public:
+    driver: bridge
+  private:
+    driver: bridge
+  internal:
+    driver: bridge
+    internal: true         # Air-Gap : aucune route sortante vers Internet
+  internet:
+    driver: bridge
+```
+:::
+
+## 🧪 Simulateur : Matrice Zero-Trust à 4 Réseaux, Caddy & Tunnels
+
+Testez la résistance de votre infrastructure face à **4 scénarios réels** (visiteur étudiant HTTPS, administrateur sous VPN Tailscale, tentative d'accès public à `/dockge` et scan Nmap / exfiltration SQL) en activant ou désactivant chaque verrou d'architecture :
+
+::: {.card-window}
+#### Simulateur d'Architecture Zero-Trust : Caddy, Cloudflare Tunnel & Tailscale {.bi-diagram-3}
+
+:::: {#zerotrust-proxy-sim}
+::::
+:::
+
+```{ojs}
+//| output: false
+aptitek.createZeroTrustProxySimulator("#zerotrust-proxy-sim")
+```

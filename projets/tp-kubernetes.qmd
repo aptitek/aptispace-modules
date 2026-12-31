@@ -1,0 +1,121 @@
+---
+title: "Lab 2 : Orchestration Kubernetes, Auto-Guérison & Canary"
+icon: "bi-diagram-3-fill"
+icon-tone: "orange"
+order: 106
+step: "Lab Infra 2/2 · Capstone"
+ring: 5
+prereqs:
+  - docker/kubernetes-architecture
+  - docker/kubernetes-deploiement-resilience
+  - projets/tp-docker-compose
+adjacent:
+  - id: bigdata/consensus
+    why: "Tolérance aux pannes, état désiré dans etcd et boucles de réconciliation"
+  - id: infra/ci-cd
+    why: "Validation statique kubeconform et déploiement continu sur cluster K8s"
+description: "Migrer une architecture multi-services vers un cluster Kubernetes local (kind / k3d via mise), valider la résilience Chaos Monkey et orchestrer un déploiement Canary sous garde-fou."
+categories:
+  - Projet
+  - Kubernetes
+  - Orchestration
+  - "Tolérance aux Pannes"
+---
+
+## 🎯 Contexte & Objectifs Pédagogiques
+
+Votre stack Docker Compose du **Lab 1** rencontre un franc succès, mais un redémarrage nocturne de l'unique machine hôte a provoqué 14 minutes d'indisponibilité totale, et chaque mise en production coupe brièvement les connexions actives.
+
+Vous devez **migrer cette architecture vers Kubernetes** à l'aide d'un cluster local léger exécuté dans Docker (**`kind`** ou **`k3d`**, piloté par **`kubectl`** et validé par **`kubeconform`**), le tout intégralement géré par **`mise`** et gouverné par **`garde-fou`**.
+
+::: {.callout-important}
+#### Démarrage reproductible en 4 commandes dans le dépôt `tp-kubernetes`
+
+Aucun binaire Kubernetes global n'est requis sur votre poste hôte (seuls `docker` et `mise` suffisent) :
+
+```bash
+# 1. Installer kind/k3d, kubectl, kubeconform, task et garde-fou via mise.toml
+mise install
+
+# 2. Valider la gouvernance statique Garde-Fou + les schémas YAML Kubernetes
+mise run check
+
+# 3. Provisionner le cluster local Kubernetes-in-Docker et déployer les manifestes
+mise run cluster:up
+mise run deploy
+
+# 4. Exécuter le banc d'homologation (Self-Healing Chaos Monkey + Split Canary)
+mise run verify
+```
+:::
+
+## 🏗️ Architecture Kubernetes & Défis Techniques
+
+::: {.row gap=4 mb=4}
+:::: {.col span=6}
+::::: {.card-window}
+#### Manifestes Déclaratifs & Isolation (`k8s/`) {.bi-files}
+
+- **`Namespace` dédié (`aptispace-prod`)** : aucun objet ne doit polluer le namespace `default`.
+- **Découplage Config / Code :**
+  - `ConfigMap` (`app-config`) pour les paramètres non sensibles (`DB_HOST`, `APP_ENV`, bannière de version).
+  - `Secret` (`db-credentials`, non commité en clair avec de vraies clés de prod) injecté par `secretKeyRef`.
+- **Couche Données Stateful :**
+  - Base PostgreSQL appuyée sur un **`PersistentVolumeClaim` (`PVC`)** et exposée uniquement en interne par un `Service` de type **`ClusterIP`**.
+:::::
+::::
+
+:::: {.col span=6}
+::::: {.card-window}
+#### Sondes Vitales, Quotas `cgroups` & Sécurité Pod {.bi-heart-pulse}
+
+- **Haute Disponibilité Applicative :** `Deployment` `webapp-v1` configuré à **`replicas: 4`** minimum.
+- **Sondes distinctes obligatoires :**
+  - `readinessProbe` HTTP sur `/readyz` (retire un Pod non prêt des `Endpoints` sans le tuer).
+  - `livenessProbe` HTTP sur `/healthz` (redémarre un conteneur bloqué).
+- **Quotas & `securityContext` :** déclaration systématique de `resources.requests` et `resources.limits` (CPU/RAM), ainsi que `runAsNonRoot: true`, `runAsUser: 10001` et `allowPrivilegeEscalation: false`.
+:::::
+::::
+:::
+
+::: {.row gap=4 mb=4}
+:::: {.col span=6}
+::::: {.card-window}
+#### Exposition Réseau & Résolution du Piège SPA {.bi-signpost-split}
+
+- **`Service` unifié (`webapp-svc`)** sélectionnant le label commun `app.kubernetes.io/name: webapp`.
+- **`Ingress` unique** routant proprement :
+  - `/api` vers le Service Backend (`api-svc`),
+  - `/` vers le Service Frontend (`webapp-svc`),
+  évitant tout appel navigateur invalide vers un nom DNS interne CoreDNS (`http://api-svc`).
+:::::
+::::
+
+:::: {.col span=6}
+::::: {.card-window}
+#### Épreuve « Chaos Monkey » & Déploiement Canary 80/20 {.bi-lightning-charge}
+
+- **Déploiement Canary (`webapp-v2`) :** déploiement parallèle d'un second `Deployment` (`replicas: 1`, `version: v2`) partageant le label `app.kubernetes.io/name: webapp` afin d'orienter **20 % du trafic** (`1 Pod sur 5`) vers la `v2` tout en maintenant **80 %** sur la `v1` (`4 Pods sur 5`).
+- **Résilience Chaos Monkey :** le script `scripts/chaos-test.sh` supprime aléatoirement un Pod actif (`kubectl delete pod`) sous charge HTTP et vérifie que le ReplicaSet recrée automatiquement un Pod sain avec **zéro interruption de service**.
+:::::
+::::
+:::
+
+## 📦 Livrables & Grille d'Évaluation (20 Points)
+
+### Critères Éliminatoires (Go / No-Go)
+
+| Critère éliminatoire                                                                                  | Statut requis |
+| :---------------------------------------------------------------------------------------------------- | :-----------: |
+| Fichier `README.md` / `docs/RAPPORT.md` mentionnant les **Noms et Prénoms** des membres du groupe     |      OUI      |
+| `mise run check` (`garde check` + validation stricte `kubeconform`) passe avec **0 erreur**           |      OUI      |
+| Déploiement reproductible de zéro sur un cluster `kind` / `k3d` neuf via `mise run deploy`            |      OUI      |
+
+### Barème Détaillé sur 20 Points
+
+| Pôle d'évaluation                               | Détail des attendus techniques et méthodologiques                                                  | Barème     |
+| :---------------------------------------------- | :------------------------------------------------------------------------------------------------- | :--------: |
+| **1. Manifestes K8s, PVC & `ConfigMap`/`Secret`**| Propreté YAML, namespace dédié, persistance PostgreSQL via PVC, `ClusterIP` interne strict.        | **/ 5 pts**|
+| **2. Durcissement Pod, Probes & Quotas**        | `securityContext` non-root, `requests`/`limits` calibrés, `readinessProbe` et `livenessProbe` OK.  | **/ 5 pts**|
+| **3. Routage Ingress & Livraison Canary 80/20** | Routage `/` et `/api` fonctionnel, répartition mesurée ~80 % `v1` / ~20 % `v2` et procédure rollback.| **/ 5 pts**|
+| **4. Épreuve Chaos Monkey, `garde-fou` & Rapport**| Auto-guérison prouvée sous `chaos-test.sh`, `garde check` vert, schéma K8s & bilan réflexif IA.   | **/ 5 pts**|

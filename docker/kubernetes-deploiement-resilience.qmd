@@ -1,0 +1,132 @@
+---
+title: "Kubernetes en Production : Auto-Guérison, Probes & Canary"
+icon: "bi-heart-pulse-fill"
+icon-tone: "orange"
+order: 44.8
+step: "Docker 9/10"
+ring: 5
+prereqs:
+  - docker/kubernetes-architecture
+adjacent:
+  - id: infra/ci-cd
+    why: "Déploiement continu GitOps et promotion progressive des manifestes K8s"
+  - id: projets/tp-kubernetes
+    why: "Épreuve Chaos Monkey et déploiement Canary dans le Lab 2 Kubernetes"
+bibliography: bibliography.bib
+categories:
+  - Docker
+  - Kubernetes
+  - "Tolérance aux Pannes"
+  - DevOps
+description: "Maîtriser la boucle de réconciliation déclarative, l'auto-guérison (Self-Healing / Chaos Monkey), les sondes Liveness vs Readiness, les quotas CPU/RAM et le déploiement Canary."
+---
+
+La véritable magie de Kubernetes ne réside pas dans le format de ses fichiers YAML, mais dans son moteur cybernétique permanent : la **boucle de réconciliation** (*Reconciliation Loop*) [@k8s_docs_concepts; @burns_kubernetes_up_and_running].
+
+À chaque instant, les contrôleurs du *Control Plane* comparent l'**État Désiré** (stocké dans `etcd`, par exemple `replicas: 4`) à l'**État Observé** sur les nœuds (`3 Pods actifs` suite à un crash) et déclenchent automatiquement les actions correctrices pour annuler l'écart ($\Delta \to 0$).
+
+## 🛡️ Auto-Guérison (*Self-Healing*), Quotas & Sondes de Santé (*Probes*)
+
+Un Pod dont le processus `PID 1` tourne encore n'est pas nécessairement capable de servir vos utilisateurs (interblocage SQL, cache en cours de préchauffage, fuite mémoire). Kubernetes distingue donc **deux sondes vitales complémentaires** et encadre strictement les ressources de chaque conteneur [@k8s_docs_workloads] :
+
+::: {.row gap=4 mb=4}
+:::: {.col span=4}
+::::: {.card}
+#### `livenessProbe` (Est-il vivant ?) [Redémarrage]{.concept-badge .tag-danger} {.bi-activity}
+
+Détecte les blocages irréversibles (*deadlocks*). Si la sonde échoue de façon répétée, `kubelet` **tue le conteneur et le redémarre** sur place.
+
+*Attention :* ne faites jamais dépendre une `livenessProbe` de la base de données externe, sous peine de provoquer une tempête de redémarrages en cascade !
+:::::
+::::
+
+:::: {.col span=4}
+::::: {.card}
+#### `readinessProbe` (Est-il prêt ?) [Routage]{.concept-badge .tag-warning} {.bi-stoplights}
+
+Vérifie que l'instance est prête à traiter des requêtes (migrations finies, pool SQL connecté). En cas d'échec, Kubernetes **ne tue pas le Pod** : il le **retire temporairement des `Endpoints` du Service** afin qu'aucun client ne reçoive d'erreur HTTP 500 [@k8s_docs_workloads].
+:::::
+::::
+
+:::: {.col span=4}
+::::: {.card}
+#### `requests` & `limits` [cgroups]{.concept-badge .tag-info} {.bi-speedometer2}
+
+- **`requests`** : minimum garanti réservé par le `kube-scheduler` pour choisir un nœud disposant d'assez d'espace.
+- **`limits`** : plafond dur imposé par les *cgroups* Linux (bridage CPU ou `OOMKilled` si la RAM est dépassée).
+:::::
+::::
+:::
+
+```yaml
+# Extrait de spec.template.spec.containers dans un Deployment durci
+resources:
+  requests:
+    cpu: "100m"        # 0.1 cœur CPU réservé pour le placement
+    memory: "128Mi"
+  limits:
+    cpu: "500m"        # Plafond à 0.5 cœur CPU
+    memory: "256Mi"
+readinessProbe:
+  httpGet:
+    path: /readyz
+    port: 8080
+  initialDelaySeconds: 3
+  periodSeconds: 5
+livenessProbe:
+  httpGet:
+    path: /healthz
+    port: 8080
+  initialDelaySeconds: 10
+  periodSeconds: 10
+```
+
+## 🐤 Livraison Progressive : *Rolling Update* & *Canary Release*
+
+Déployer une version `v2.0` sur 100 % des utilisateurs d'un seul coup expose l'entreprise à une panne générale au moindre bug non détecté.
+
+Grâce au découplage par **Labels** entre un `Service` et les `Deployments`, Kubernetes permet de réaliser nativement un **déploiement Canary** (en référence au canari des mineurs) [@burns_kubernetes_up_and_running; @k8s_docs_services] :
+
+1. Votre **`Service`** cible uniquement le label commun **`app: webapp`** (sans filtrer sur `track`).
+2. Le Deployment stable **`webapp-v1`** maintient **`4` Pods** portant `app: webapp, track: stable` (**80 % du trafic**).
+3. Le Deployment **`webapp-v2`** lance **`1` seul Pod** portant `app: webapp, track: canary` (**20 % du trafic**).
+4. Si les métriques d'erreur de `v2` explosent : `kubectl scale deployment/webapp-v2 --replicas=0` annule l'exposition en une seconde (*Rollback*). Si tout est vert, on promeut progressivement `v2` jusqu'à 100 % !
+
+```bash
+# 1. Mise à l'échelle horizontale instantanée
+kubectl scale deployment/webapp-v1 --replicas=4
+
+# 2. Épreuve du Chaos Monkey : supprimer un Pod à chaud et observer sa recréation immédiate
+kubectl delete pod webapp-v1-7d4a1
+kubectl get pods -l app=webapp -w
+
+# 3. Suivre une mise à jour glissante (Rolling Update) ou revenir à la révision précédente
+kubectl rollout status deployment/webapp-v1
+kubectl rollout undo deployment/webapp-v1
+```
+
+::: {.callout-note collapse="true"}
+#### Écosystème Cloud-Native pour aller plus loin : Helm, GitOps & K8s Managés
+
+Une fois ces briques fondamentales maîtrisées, trois outils complètent la boîte à outils d'un ingénieur plateforme :
+
+- **Helm** : le « gestionnaire de paquets » de Kubernetes, permettant de paramétrer et versionner un ensemble de manifestes YAML sous forme de *Charts* réutilisables (`helm upgrade --install`).
+- **GitOps (Argo CD / Flux)** : un agent installé dans le cluster synchronise en continu l'état de Kubernetes avec un dépôt Git servant d'unique source de vérité.
+- **Kubernetes Managés (`EKS` AWS, `GKE` Google Cloud, `AKS` Azure, `Scaleway Kapsule`)** : l'hébergeur administre et sauvegarde le *Control Plane* (`etcd`, `apiserver`) en haute disponibilité multi-zones pendant que vous pilotez vos *Workloads*.
+:::
+
+## 🧪 Simulateur : Boucle de Réconciliation, « Chaos Monkey » & Trafic Canary
+
+Ajustez les réplicas de **`webapp-v1` (Stable)** et **`webapp-v2` (Canary)**, déclenchez le **Chaos Monkey (`kubectl delete pod`)** ou injectez une **panne de sonde `ReadinessProbe`** sur un Pod précis pour observer le retrait immédiat du LoadBalancer puis la **boucle de réconciliation** en action :
+
+::: {.card-window}
+#### Simulateur Kubernetes : Self-Healing, Sondes Readiness & Split Canary {.bi-lightning-charge}
+
+:::: {#k8s-chaos-canary-sim}
+::::
+:::
+
+```{ojs}
+//| output: false
+aptitek.createK8sChaosCanarySimulator("#k8s-chaos-canary-sim")
+```

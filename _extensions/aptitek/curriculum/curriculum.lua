@@ -193,8 +193,9 @@ function Pandoc(doc)
     quarto.doc.include_text(
       "in-header",
       string.format(
-        '<meta name="aptitek-course-id" content="%s">\n<meta name="aptitek-root-offset" content="%s">',
+        '<meta name="aptitek-course-id" content="%s">\n<meta name="aptitek-root-offset" content="%s">\n<meta name="quarto:offset" content="%s">',
         course_id,
+        root_offset,
         root_offset
       )
     )

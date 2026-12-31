@@ -1,0 +1,86 @@
+---
+title: "Ressources, Spécifications OCI/CNCF & Bacs à Sable TP"
+icon: "bi-book"
+icon-tone: "orange"
+order: 45.5
+step: "Docker · Ressources"
+ring: 5
+prereqs:
+  - docker/conteneurs
+  - docker/compose
+  - docker/kubernetes-deploiement-resilience
+adjacent:
+  - id: projets/tp-docker-compose
+    why: "Lab 1 gouverné par mise et garde-fou : Stack Docker, Compose & Caddy Zero-Trust"
+  - id: projets/tp-kubernetes
+    why: "Lab 2 gouverné par mise et garde-fou : Migration Kubernetes (k3d/kind), Probes & Canary"
+  - id: recherche/citations
+    why: "Références normatives OCI, manpages noyau Linux et documentation CNCF"
+bibliography: bibliography.bib
+categories:
+  - Docker
+  - Kubernetes
+  - Documentation
+  - Ressources
+description: "Spécifications officielles (OCI, Compose Spec, CNCF Kubernetes, Caddy, Cloudflare Zero Trust), outils d'audit statique et mode d'emploi des 2 Labs outillés avec mise et garde-fou."
+---
+
+Retrouvez sur cette page les spécifications normatives, les ouvrages d'architecture et les outils d'audit statique de l'écosystème conteneurs, ainsi que la présentation des **deux laboratoires pratiques** gouvernés par **`mise`** et **`garde-fou`** [@oci_runtime_spec; @compose_spec; @k8s_docs_concepts].
+
+## 🏛️ Spécifications Officielles & Documentation Primaire
+
+::: {.row gap=4 mb=4}
+:::: {.col span=4}
+::::: {.card}
+#### Standards OCI & Noyau Linux {.bi-patch-check}
+
+- [OCI Runtime & Image Specifications (`opencontainers.org`)](https://opencontainers.org/) : le contrat standard ouvert exécuté par `runc` et `containerd` [@oci_runtime_spec; @oci_image_spec].
+- [Manpages Linux `namespaces(7)` & `cgroups(7)` (`man7.org`)](https://man7.org/linux/man-pages/man7/namespaces.7.html) : référence officielle de l'isolation noyau [@man_namespaces_7; @man_cgroups_7].
+- [Linux Kernel OverlayFS Documentation](https://docs.kernel.org/filesystems/overlayfs.html) : fonctionnement exact de `lowerdir`, `upperdir` et `copy_up` [@man_overlayfs].
+:::::
+::::
+
+:::: {.col span=4}
+::::: {.card}
+#### Docker, Compose & Zero-Trust {.bi-box-seam}
+
+- [Docker Engine & BuildKit Best Practices](https://docs.docker.com/build/building/best-practices/) : optimisation du cache et Multi-Stage Builds [@docker_docs_engine; @docker_docs_build].
+- [The Compose Specification (`compose-spec.io`)](https://compose-spec.io/) : grammaire officielle de `compose.yaml` [@compose_spec].
+- [Caddy 2 Docs](https://caddyserver.com/docs/) [@caddy_docs], [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/) [@cloudflare_tunnel_docs] & [Tailscale Architecture](https://tailscale.com/blog/how-tailscale-works) [@tailscale_docs].
+:::::
+::::
+
+:::: {.col span=4}
+::::: {.card}
+#### Kubernetes CNCF & Ouvrages {.bi-diagram-3}
+
+- [Kubernetes Official Documentation (`kubernetes.io`)](https://kubernetes.io/docs/concepts/) : architecture, *Workloads*, *Services*, *Ingress* et sécurité [@k8s_docs_concepts; @k8s_docs_workloads; @k8s_docs_services].
+- *Container Security* (Liz Rice, O'Reilly) : anatomie système des conteneurs en Linux [@rice_container_security].
+- *Kubernetes: Up and Running* (Burns, Beda, Hightower & Evenson, O'Reilly) : l'ouvrage de référence par les co-créateurs de K8s [@burns_kubernetes_up_and_running].
+:::::
+::::
+:::
+
+## 🧪 Les Deux Laboratoires Pratiques Outillés (`mise` + `garde-fou`)
+
+Pour ancrer durablement chaque concept du cursus sans aucune friction d'installation, deux dépôts de travaux pratiques autonomes accompagnent ce module. Chacun verrouille ses outils reproductibles via **`mise.toml`** et applique les garde-fous d'ingénierie et de sécurité DevSecOps via **`garde-fou.toml`** (`garde check`) :
+
+::: {.row gap=4 mb=4}
+:::: {.col span=6}
+::::: {.card}
+#### Lab 1 — Docker, Multi-Stage & Compose Zero-Trust [Jours 1–4]{.concept-badge .tag-warning} {.bi-boxes}
+
+- **Fiche sujet complète :** [Lab 1 : Architecture Micro-Services Docker & Compose Zero-Trust](../projets/tp-docker-compose.qmd)
+- **Compétences validées :** `Dockerfile` Multi-Stage non-root avec `.dockerignore`, orchestration `compose.yaml` multi-réseaux (`public`, `private`, `internal: true`), secrets montés dans `/run/secrets/`, sondes `service_healthy`, Reverse Proxy **Caddy** et audit statique zéro défaut sous `garde check`.
+:::::
+::::
+
+:::: {.col span=6}
+::::: {.card}
+#### Lab 2 — Orchestration Kubernetes (`k3d` / `kind`) [Jour 5]{.concept-badge .tag-primary} {.bi-diagram-3-fill}
+
+- **Fiche sujet complète :** [Lab 2 : Orchestration Kubernetes, Résilience & Canary](../projets/tp-kubernetes.qmd)
+- **Compétences validées :** Provisionnement local reproductible (`kind` / `k3d` + `kubectl` + `kubeconform` gérés par `mise`), manifestes déclaratifs (`Namespace`, `ConfigMap`, `Secret`, `PVC`, `Deployment`, `Service`, `Ingress`), sondes `Liveness`/`Readiness`, épreuve **Chaos Monkey** et déploiement **Canary 80/20** validés par banc de test automatisé.
+:::::
+::::
+:::
